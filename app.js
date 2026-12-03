@@ -965,34 +965,257 @@
     if (t) ask(`What does "${t}" mean here? Explain simply with a tiny example.`, t);
   });
 
+  // ---------- Keyboard-first controls ----------
+  const focusEditor = () => (monaco ? monaco.focus() : el.editor.focus());
+
+  function switchFile(n) {
+    const f = files()[n];
+    if (!f || f.name === state.activeFile) return;
+    persistActive();
+    state.activeFile = f.name;
+    renderTabs();
+    loadActive();
+    focusEditor();
+  }
+
+  function stepHelp() {
+    const btn = $("help-btn");
+    if (btn) btn.click();
+    else toast("No more hints for this lesson");
+  }
+
+  function explainSelection() {
+    let text = "";
+    if (monaco && monaco.hasTextFocus()) {
+      const sel = monaco.getSelection();
+      if (sel && !sel.isEmpty()) text = monaco.getModel().getValueInRange(sel);
+    }
+    if (!text) text = (window.getSelection() || "").toString();
+    text = text.trim();
+    if (!text) return toast("Select some text first (⇧ + arrows)");
+    const short = text.length > 220 ? `${text.slice(0, 220)}…` : text;
+    ask(`What does this mean here? Explain simply:\n${text.slice(0, 2000)}`, short);
+  }
+
+  function newChat() {
+    state.gem.current = null;
+    renderSessionSelect();
+    renderSessionMessages();
+    openGem();
+  }
+
+  function cycleChat(delta) {
+    const list = state.gem.sessions;
+    if (!list.length) return toast("No saved chats yet");
+    const i = list.findIndex((s) => s.id === state.gem.current);
+    const next = list[(i + delta + list.length) % list.length];
+    state.gem.current = next.id;
+    renderSessionSelect();
+    renderSessionMessages();
+    openGem();
+  }
+
+  // ---------- Command palette (⌘K) ----------
+  const palette = $("palette");
+  const palInput = $("palette-input");
+  const palList = $("palette-list");
+  let palItems = [];
+  let palSel = 0;
+
+  function paletteActions() {
+    return [
+      { label: "Run & check", hint: "⌘↵", run: run },
+      { label: "Next lesson", hint: "⌥]", run: goNext },
+      { label: "Previous lesson", hint: "⌥[", run: goPrev },
+      { label: "Next section", hint: "⌥⇧]", run: () => goSection(1) },
+      { label: "Previous section", hint: "⌥⇧[", run: () => goSection(-1) },
+      { label: "Show hint / solution", hint: "⌥H", run: stepHelp },
+      { label: "Reset code to starter", hint: "", run: () => el.reset.click() },
+      { label: "Toggle lesson panel", hint: "⌘B", run: toggleLesson },
+      { label: "Scroll lesson down / up", hint: "⌥J / ⌥K", run: () => el.content.scrollBy({ top: 240 }) },
+      { label: "Switch file tab", hint: "⌥1–9", run: () => switchFile((files().findIndex((f) => f.name === state.activeFile) + 1) % files().length) },
+      { label: "Ask AI tutor", hint: "⌘I", run: openGem },
+      { label: "Explain selected text", hint: "⌥E", run: explainSelection },
+      { label: "New chat", hint: "⌥N", run: newChat },
+      { label: "Next / previous saved chat", hint: "⌥. / ⌥,", run: () => cycleChat(1) },
+      { label: "Scratchpad", hint: "", run: () => { el.select.value = "scratch"; el.select.dispatchEvent(new Event("change")); } },
+      { label: "Focus editor", hint: "Esc", run: focusEditor },
+    ].map((a) => ({ ...a, kind: "cmd" }));
+  }
+
+  function paletteEntries() {
+    const lessons = [];
+    state.chapters.forEach((c, ci) =>
+      c.lessons.forEach((l, li) =>
+        lessons.push({
+          kind: "lesson",
+          label: `${l.shortId}  ${l.title}`,
+          hint: `${state.done[l.id] ? "✓ " : ""}${c.title}`,
+          search: `${l.shortId} ${l.title} ${c.number} ${c.title}`,
+          run: () => go(ci, li),
+        })
+      )
+    );
+    const chats = state.gem.sessions.map((s) => ({
+      kind: "chat",
+      label: `Chat: ${s.title}`,
+      hint: s.lesson || "",
+      run: () => {
+        state.gem.current = s.id;
+        renderSessionSelect();
+        renderSessionMessages();
+        openGem();
+      },
+    }));
+    return [...paletteActions(), ...lessons, ...chats];
+  }
+
+  function renderPalette() {
+    const q = palInput.value.trim().toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const all = paletteEntries();
+    palItems = (tokens.length
+      ? all.filter((it) => {
+          const hay = `${it.search || it.label} ${it.hint}`.toLowerCase();
+          return tokens.every((t) => hay.includes(t));
+        })
+      : all.filter((it) => it.kind === "cmd")
+    ).slice(0, 60);
+    palSel = Math.min(palSel, Math.max(palItems.length - 1, 0));
+    palList.innerHTML = palItems.length
+      ? palItems
+          .map(
+            (it, i) =>
+              `<li class="${i === palSel ? "sel" : ""}" data-i="${i}"><span>${esc(it.label)}</span><kbd>${esc(it.hint || "")}</kbd></li>`
+          )
+          .join("")
+      : `<li class="none">No matches</li>`;
+    const selEl = palList.querySelector("li.sel");
+    if (selEl) selEl.scrollIntoView({ block: "nearest" });
+  }
+
+  function openPalette() {
+    palette.classList.remove("hidden");
+    palInput.value = "";
+    palSel = 0;
+    renderPalette();
+    palInput.focus();
+  }
+
+  function closePalette(refocus = true) {
+    palette.classList.add("hidden");
+    if (refocus) focusEditor();
+  }
+
+  function runPaletteItem(i) {
+    const it = palItems[i];
+    if (!it) return;
+    closePalette(false);
+    it.run();
+    if (it.kind === "lesson") focusEditor();
+  }
+
+  palInput.addEventListener("input", () => {
+    palSel = 0;
+    renderPalette();
+  });
+  palInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) {
+      e.preventDefault();
+      palSel = Math.min(palSel + 1, palItems.length - 1);
+      renderPalette();
+    } else if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) {
+      e.preventDefault();
+      palSel = Math.max(palSel - 1, 0);
+      renderPalette();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      runPaletteItem(palSel);
+    }
+  });
+  palList.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("li[data-i]");
+    if (li) {
+      e.preventDefault();
+      runPaletteItem(Number(li.dataset.i));
+    }
+  });
+  palette.addEventListener("mousedown", (e) => {
+    if (e.target === palette) closePalette();
+  });
+
+  $("palette-btn").addEventListener("click", () => openPalette());
+
   // ---------- Global shortcuts ----------
   document.addEventListener(
     "keydown",
     (e) => {
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
-      if (mod && key === "enter") {
+      const alt = e.altKey && !mod;
+      const stop = () => {
         e.preventDefault();
         e.stopPropagation();
+      };
+
+      if (key === "escape") {
+        if (!palette.classList.contains("hidden")) {
+          stop();
+          closePalette();
+        } else if (state.gem.open) {
+          stop();
+          closeGem();
+          focusEditor();
+        } else {
+          focusEditor();
+        }
+        return;
+      }
+      if (mod && key === "k") {
+        stop();
+        palette.classList.contains("hidden") ? openPalette() : closePalette();
+        return;
+      }
+      if (!palette.classList.contains("hidden")) return; // palette owns the keyboard while open
+
+      if (mod && key === "enter") {
+        stop();
         run();
       } else if (mod && key === "b") {
-        e.preventDefault();
-        e.stopPropagation();
+        stop();
         toggleLesson();
       } else if (mod && key === "i") {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleGem();
-      } else if (e.altKey && !mod && (e.code === "BracketRight" || e.code === "BracketLeft")) {
-        // ⌥] / ⌥[ = next/prev lesson, ⌥⇧] / ⌥⇧[ = next/prev section
-        e.preventDefault();
-        e.stopPropagation();
+        stop();
+        if (state.gem.open && document.activeElement !== el.input) el.input.focus();
+        else if (state.gem.open) {
+          closeGem();
+          focusEditor();
+        } else openGem();
+      } else if (alt && (e.code === "BracketRight" || e.code === "BracketLeft")) {
+        stop();
         const fwd = e.code === "BracketRight";
         if (e.shiftKey) goSection(fwd ? 1 : -1);
         else if (fwd) goNext();
         else goPrev();
-      } else if (key === "escape" && state.gem.open) {
-        closeGem();
+        focusEditor();
+      } else if (alt && e.code === "KeyH") {
+        stop();
+        stepHelp();
+      } else if (alt && e.code === "KeyE") {
+        stop();
+        explainSelection();
+      } else if (alt && e.code === "KeyN") {
+        stop();
+        newChat();
+      } else if (alt && (e.code === "Period" || e.code === "Comma")) {
+        stop();
+        cycleChat(e.code === "Period" ? 1 : -1);
+      } else if (alt && (e.code === "KeyJ" || e.code === "KeyK")) {
+        stop();
+        el.content.scrollBy({ top: e.code === "KeyJ" ? 160 : -160, behavior: "smooth" });
+      } else if (alt && /^Digit[1-9]$/.test(e.code)) {
+        stop();
+        switchFile(Number(e.code.slice(5)) - 1);
       }
     },
     true

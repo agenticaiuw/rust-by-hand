@@ -30,13 +30,23 @@ The first launch downloads a few crates (`serde`, `tokio`, …) in the backgroun
 - Each lesson lists exactly what's required to pass. Lessons with branches re-run your code with other inputs to check every case.
 - Progress and code save automatically in your browser.
 
-| Shortcut | Action |
-|---|---|
-| `⌘↵` / `Ctrl+↵` | Run & check |
-| `⌘B` / `Ctrl+B` | Toggle lesson panel |
-| `⌘I` / `Ctrl+I` | Ask the AI tutor |
-| `⌥]` / `⌥[` (`Alt+]` / `Alt+[`) | Next / previous lesson |
-| `⌥⇧]` / `⌥⇧[` (`Alt+Shift+]` / `Alt+Shift+[`) | Next / previous section |
+Everything is keyboard-driven — press **`⌘K` / `Ctrl+K`** to jump to any lesson, chat, or command.
+
+| Shortcut (Mac) | Windows/Linux | Action |
+|---|---|---|
+| `⌘K` | `Ctrl+K` | Command palette: search lessons, chats, commands |
+| `⌘↵` | `Ctrl+↵` | Run & check |
+| `⌥]` / `⌥[` | `Alt+]` / `Alt+[` | Next / previous lesson |
+| `⌥⇧]` / `⌥⇧[` | `Alt+Shift+]` / `Alt+Shift+[` | Next / previous section |
+| `⌥H` | `Alt+H` | Hint, then solution |
+| `⌥1`–`⌥9` | `Alt+1`–`Alt+9` | Switch file tab |
+| `⌥J` / `⌥K` | `Alt+J` / `Alt+K` | Scroll lesson text |
+| `⌘B` | `Ctrl+B` | Toggle lesson panel |
+| `⌘I` | `Ctrl+I` | Open / focus AI tutor |
+| `⌥E` | `Alt+E` | Explain selected text or code |
+| `⌥N` | `Alt+N` | New AI chat |
+| `⌥.` / `⌥,` | `Alt+.` / `Alt+,` | Next / previous saved chat |
+| `Esc` | `Esc` | Close panel, back to the editor |
 
 ## Optional: AI tutor ✨
 
