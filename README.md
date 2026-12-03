@@ -35,6 +35,8 @@ The first launch downloads a few crates (`serde`, `tokio`, …) in the backgroun
 | `⌘↵` / `Ctrl+↵` | Run & check |
 | `⌘B` / `Ctrl+B` | Toggle lesson panel |
 | `⌘I` / `Ctrl+I` | Ask the AI tutor |
+| `⌥]` / `⌥[` (`Alt+]` / `Alt+[`) | Next / previous lesson |
+| `⌥⇧]` / `⌥⇧[` (`Alt+Shift+]` / `Alt+Shift+[`) | Next / previous section |
 
 ## Optional: AI tutor ✨
 

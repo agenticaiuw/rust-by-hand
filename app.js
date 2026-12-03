@@ -558,6 +558,13 @@
     else if (state.ch > 0) go(state.ch - 1, state.chapters[state.ch - 1].lessons.length - 1);
   }
 
+  function goSection(delta) {
+    const target = Math.min(Math.max(state.ch + delta, 0), state.chapters.length - 1);
+    if (target !== state.ch || state.scratch) go(target, 0);
+    const c = chapter();
+    if (c) toast(`${c.number}. ${c.title}`);
+  }
+
   el.prev.addEventListener("click", goPrev);
   el.next.addEventListener("click", goNext);
   el.pills.addEventListener("click", (e) => {
@@ -976,6 +983,14 @@
         e.preventDefault();
         e.stopPropagation();
         toggleGem();
+      } else if (e.altKey && !mod && (e.code === "BracketRight" || e.code === "BracketLeft")) {
+        // ⌥] / ⌥[ = next/prev lesson, ⌥⇧] / ⌥⇧[ = next/prev section
+        e.preventDefault();
+        e.stopPropagation();
+        const fwd = e.code === "BracketRight";
+        if (e.shiftKey) goSection(fwd ? 1 : -1);
+        else if (fwd) goNext();
+        else goPrev();
       } else if (key === "escape" && state.gem.open) {
         closeGem();
       }
