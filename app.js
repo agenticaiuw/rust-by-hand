@@ -689,6 +689,42 @@
     document.body.style.userSelect = "";
   });
 
+  // Vertical drag: resize the output/compile-error panel
+  const consoleHandle = $("console-handle");
+  const consolePane = $("console-pane");
+  const K_CONSOLE_H = "rust_by_hand_console_h";
+  const savedH = load(K_CONSOLE_H, null);
+  if (savedH) consolePane.style.height = `${savedH}px`;
+  let draggingConsole = false;
+
+  consoleHandle.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    draggingConsole = true;
+    consoleHandle.classList.add("dragging");
+    document.body.style.cursor = "row-resize";
+    document.body.style.userSelect = "none";
+  });
+  consoleHandle.addEventListener("dblclick", () => {
+    consolePane.style.height = "";
+    save(K_CONSOLE_H, null);
+    relayout();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!draggingConsole) return;
+    const paneRect = consolePane.parentElement.getBoundingClientRect();
+    const h = Math.min(Math.max(paneRect.bottom - e.clientY, 60), paneRect.height - 120);
+    consolePane.style.height = `${h}px`;
+    if (monaco) monaco.layout();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!draggingConsole) return;
+    draggingConsole = false;
+    consoleHandle.classList.remove("dragging");
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+    save(K_CONSOLE_H, parseInt(consolePane.style.height, 10) || null);
+  });
+
   // ---------- AI tutor (Claude Code / Codex / Antigravity) ----------
   const K_AI = "rust_by_hand_ai_provider";
   let aiStatus = null;
