@@ -32,7 +32,7 @@
     hintStep: 0,
     saved: load(K_CODE, {}),
     done: load(K_DONE, {}),
-    gem: { open: false, asking: false, pending: "", history: [] },
+    gem: { open: false, asking: false, pending: "", sessions: [], current: null },
   };
 
   const el = {
@@ -60,6 +60,7 @@
     drawer: $("gemini-drawer"),
     setup: $("gemini-setup"),
     provider: $("ai-provider"),
+    chatSelect: $("chat-session"),
     msgs: $("gemini-messages"),
     form: $("gemini-form"),
     input: $("gemini-input"),
@@ -774,6 +775,62 @@
 
   const toggleGem = () => (state.gem.open ? closeGem() : openGem());
 
+  // ---------- Saved chat sessions (localStorage) ----------
+  const K_CHATS = "rust_by_hand_chats_v1";
+  const MAX_CHATS = 50;
+  state.gem.sessions = load(K_CHATS, []);
+  state.gem.current = state.gem.sessions.length ? state.gem.sessions[0].id : null;
+
+  const currentSession = () => state.gem.sessions.find((s) => s.id === state.gem.current) || null;
+  const saveSessions = () => save(K_CHATS, state.gem.sessions.slice(0, MAX_CHATS));
+
+  function renderSessionSelect() {
+    el.chatSelect.innerHTML =
+      `<option value="">＋ New chat</option>` +
+      state.gem.sessions
+        .map((s) => `<option value="${s.id}">${esc(s.lesson ? `${s.lesson} · ` : "")}${esc(s.title)}</option>`)
+        .join("");
+    el.chatSelect.value = state.gem.current || "";
+  }
+
+  function renderSessionMessages() {
+    el.msgs.innerHTML = "";
+    const s = currentSession();
+    if (!s || !s.messages.length) {
+      el.msgs.innerHTML = `<div class="empty">Ask anything, or highlight text in the lesson.</div>`;
+      return;
+    }
+    for (const m of s.messages) addMsg(m.role, m.text, { quote: m.quote, error: m.error });
+  }
+
+  function pushMessage(msg) {
+    let s = currentSession();
+    if (!s) {
+      const l = lesson();
+      s = {
+        id: `c${Date.now().toString(36)}`,
+        title: msg.text.replace(/\s+/g, " ").slice(0, 48),
+        lesson: state.scratch || !l ? "Scratchpad" : l.shortId,
+        messages: [],
+      };
+      state.gem.sessions.unshift(s);
+      state.gem.current = s.id;
+    }
+    s.messages.push(msg);
+    s.updated = Date.now();
+    // Most recently used session first
+    state.gem.sessions = [s, ...state.gem.sessions.filter((x) => x.id !== s.id)];
+    saveSessions();
+    renderSessionSelect();
+  }
+
+  el.chatSelect.addEventListener("change", () => {
+    state.gem.current = el.chatSelect.value || null;
+    renderSessionMessages();
+    el.chatSelect.blur();
+    el.input.focus();
+  });
+
   function addMsg(role, text, { quote = "", error = false, thinking = false } = {}) {
     const empty = el.msgs.querySelector(".empty");
     if (empty) empty.remove();
@@ -792,7 +849,11 @@
     if (state.gem.asking || !q) return;
     openGem();
     state.gem.asking = true;
+    const prior = currentSession();
+    const history = prior ? prior.messages.filter((m) => !m.error).slice(-6) : [];
     addMsg("user", q, { quote: highlighted });
+    pushMessage({ role: "user", text: q, quote: highlighted });
+    const sessionId = state.gem.current;
     const thinking = addMsg("assistant", "Thinking…", { thinking: true });
 
     const c = chapter();
@@ -814,7 +875,19 @@
           : [...(l.explanation || []), ...(l.bullets || []), `Task: ${l.task || ""}`].join("\n"),
       code,
       compilerOutput: state.lastOutput,
-      history: state.gem.history.slice(-6),
+      history,
+    };
+
+    // Save the reply into the session it was asked in, even if the user switched chats meanwhile.
+    const reply = (msg) => {
+      thinking.remove();
+      const s = state.gem.sessions.find((x) => x.id === sessionId);
+      if (s) {
+        s.messages.push(msg);
+        s.updated = Date.now();
+        saveSessions();
+      }
+      if (state.gem.current === sessionId) addMsg(msg.role, msg.text, { error: msg.error });
     };
 
     try {
@@ -824,21 +897,21 @@
         body: JSON.stringify(body),
       });
       const d = await resp.json();
-      thinking.remove();
       if (d.ok) {
-        state.gem.history.push({ role: "user", text: q }, { role: "assistant", text: d.answer });
-        addMsg("assistant", d.answer);
+        reply({ role: "assistant", text: d.answer });
       } else {
         if (d.needs_install) checkGem();
-        addMsg("assistant", d.error || "No answer.", { error: true });
+        reply({ role: "assistant", text: d.error || "No answer.", error: true });
       }
     } catch {
-      thinking.remove();
-      addMsg("assistant", "Can't reach the local server.", { error: true });
+      reply({ role: "assistant", text: "Can't reach the local server.", error: true });
     } finally {
       state.gem.asking = false;
     }
   }
+
+  renderSessionSelect();
+  renderSessionMessages();
 
   el.gemBtn.addEventListener("click", toggleGem);
   el.close.addEventListener("click", closeGem);
