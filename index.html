@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rust by Hand</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div id="brand" class="brand">🦀 <span>Rust by Hand</span></div>
+    <select id="chapter-select" class="chapter-select" aria-label="Section"></select>
+    <div class="top-right">
+      <span id="progress-text" class="progress-text"></span>
+      <button id="ask-gemini-btn" class="icon-btn" title="Ask AI tutor (⌘I)">✨</button>
+    </div>
+    <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+  <button id="selection-popover" class="selection-popover hidden">✨ Explain</button>
+
+  <main id="workspace" class="workspace">
+    <section class="pane lesson-pane">
+      <nav class="lesson-nav">
+        <button id="prev-btn" class="icon-btn" title="Previous">‹</button>
+        <div id="lesson-pills" class="lesson-pills"></div>
+        <button id="next-btn" class="icon-btn" title="Next">›</button>
+      </nav>
+      <article id="lesson-content" class="lesson-content"></article>
+    </section>
+
+    <div id="split-handle" class="split-handle"></div>
+
+    <section class="pane editor-pane">
+      <div class="editor-toolbar">
+        <button id="toggle-lesson-btn" class="icon-btn" title="Toggle lesson (⌘B)">◧</button>
+        <div id="file-tabs" class="file-tabs"></div>
+        <button id="reset-btn" class="icon-btn" title="Reset to starter code">↺</button>
+        <button id="run-btn" class="run-btn" title="⌘↵">▶ Run</button>
+      </div>
+      <div class="editor-wrap">
+        <div id="monaco-container" class="monaco-container hidden"></div>
+        <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off"
+          autocorrect="off" autocapitalize="off" placeholder="// Type your Rust code here"></textarea>
+      </div>
+      <div class="console-pane">
+        <div id="check-banner" class="banner hidden"></div>
+        <div id="console-output" class="console-output"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="gemini-drawer" class="gemini-drawer hidden">
+    <div class="drawer-header">
+      <select id="ai-provider" class="provider-select" title="AI CLI signed in on this computer"></select>
+      <button id="gemini-close-btn" class="icon-btn" title="Close (Esc)">✕</button>
+    </div>
+    <div id="gemini-setup" class="gemini-setup hidden"></div>
+    <div id="gemini-messages" class="drawer-messages">
+      <div class="empty">Ask anything, or highlight text in the lesson.</div>
+    </div>
+    <form id="gemini-form" class="drawer-input-wrap">
+      <textarea id="gemini-input" rows="2" placeholder="Ask about this lesson…"></textarea>
+    </form>
+  </aside>
+
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

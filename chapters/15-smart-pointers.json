@@ -1,0 +1,143 @@
+{
+  "number": 15,
+  "title": "Smart Pointers, RAII & Drop",
+  "description": "See how Rust manages heap memory deterministically without a garbage collector using Box, Drop, Rc, and RefCell.",
+  "lessons": [
+    {
+      "id": "ch15-1",
+      "shortId": "15.1",
+      "title": "Heap Allocation & Recursive Types with Box<T>",
+      "explanation": [
+        "Rust stores values on the **stack** by default. `Box<T>` puts a value on the **heap** and keeps a fixed-size pointer on the stack.",
+        "Recursive types (like a linked list or tree) need `Box` because otherwise the compiler couldn't compute a finite stack size!"
+      ],
+      "syntaxLabel": "Recursive enum with Box",
+      "syntaxExample": "enum List {\n    Cons(i32, Box<List>),\n    Nil,\n}",
+      "task": "Define `enum List { Cons(i32, Box<List>), Nil }` with a method `fn sum(&self) -> i32`. Build the list `1 -> 2 -> 3 -> Nil` and print `Sum: 6`.",
+      "expectedDisplay": "Sum: 6",
+      "starterCode": "",
+      "hint": "Recursively `match self`: `List::Nil => 0`, `List::Cons(head, tail) => head + tail.sum()`.",
+      "solution": "enum List {\n    Cons(i32, Box<List>),\n    Nil,\n}\n\nimpl List {\n    fn sum(&self) -> i32 {\n        match self {\n            List::Nil => 0,\n            List::Cons(val, next) => val + next.sum(),\n        }\n    }\n}\n\nfn main() {\n    let list = List::Cons(1, Box::new(List::Cons(2, Box::new(List::Cons(3, Box::new(List::Nil))))));\n    println!(\"Sum: {}\", list.sum());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Box<List>", "message": "Use `Box<List>` for the recursive link." },
+          { "pattern": "Box::new", "message": "Allocate nodes on the heap with `Box::new(...)`." }
+        ],
+        "expectedStdout": "Sum: 6",
+        "successMessage": "When `list` goes out of scope, every `Box` is automatically freed — no `free()` and no GC!"
+      }
+    },
+    {
+      "id": "ch15-2",
+      "shortId": "15.2",
+      "title": "Deterministic Cleanup with Drop (RAII)",
+      "explanation": [
+        "In garbage-collected languages, you never know *when* a file handle or lock will be finalized. In Rust, implementing `Drop` guarantees cleanup runs **the exact moment** a value leaves scope (in reverse order of creation) — this is **RAII**."
+      ],
+      "syntaxLabel": "Implementing Drop",
+      "syntaxExample": "struct Guard { name: &'static str }\n\nimpl Drop for Guard {\n    fn drop(&mut self) {\n        println!(\"Closing {}\", self.name);\n    }\n}",
+      "task": "Define `struct Resource { name: &'static str }` implementing `Drop` to print `Dropped <name>`. In `main`, create `A`, then `B`, print `Using resources`, and watch them drop in reverse order (`B` then `A`).",
+      "expectedDisplay": "Using resources\nDropped B\nDropped A",
+      "starterCode": "",
+      "hint": "Keep variables bound as `_a` and `_b` (not `_`, which drops immediately!) so they stay alive until the end of `main`.",
+      "solution": "struct Resource {\n    name: &'static str,\n}\n\nimpl Drop for Resource {\n    fn drop(&mut self) {\n        println!(\"Dropped {}\", self.name);\n    }\n}\n\nfn main() {\n    let _a = Resource { name: \"A\" };\n    let _b = Resource { name: \"B\" };\n    println!(\"Using resources\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "impl\\s+Drop\\s+for", "regex": true, "message": "Implement the `Drop` trait." }
+        ],
+        "expectedStdout": "Using resources\nDropped B\nDropped A",
+        "successMessage": "Deterministic RAII cleanup is why Rust doesn't need `try/finally` blocks for files, sockets, or locks!"
+      }
+    },
+    {
+      "id": "ch15-3",
+      "shortId": "15.3",
+      "title": "Shared Ownership with Rc<T>",
+      "explanation": [
+        "Sometimes a value genuinely needs **multiple owners** on a single thread (e.g., graph nodes sharing a config). `std::rc::Rc<T>` tracks how many owners exist via reference counting, freeing the value when `Rc::strong_count` hits zero."
+      ],
+      "syntaxLabel": "Reference counting",
+      "syntaxExample": "use std::rc::Rc;\n\nlet a = Rc::new(String::from(\"shared\"));\nlet b = Rc::clone(&a);\nprintln!(\"owners: {}\", Rc::strong_count(&a)); // 2",
+      "task": "Create `let a = Rc::new(String::from(\"config\"));`, print its strong count, create a second owner `b` inside an inner `{ }` block and print the count there, then print the count again after the block ends.",
+      "expectedDisplay": "1\n2\n1",
+      "starterCode": "",
+      "hint": "Use `Rc::clone(&a)` inside the inner block and `Rc::strong_count(&a)` to observe the count drop back to 1.",
+      "solution": "use std::rc::Rc;\n\nfn main() {\n    let a = Rc::new(String::from(\"config\"));\n    println!(\"{}\", Rc::strong_count(&a));\n    {\n        let _b = Rc::clone(&a);\n        println!(\"{}\", Rc::strong_count(&a));\n    }\n    println!(\"{}\", Rc::strong_count(&a));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Rc::new", "message": "Create a reference-counted value with `Rc::new`." },
+          { "pattern": "Rc::strong_count", "message": "Inspect the owner count with `Rc::strong_count`." }
+        ],
+        "expectedStdout": "1\n2\n1",
+        "successMessage": "Zero-copy shared ownership with deterministic cleanup when the last owner drops!"
+      }
+    },
+    {
+      "id": "ch15-4",
+      "shortId": "15.4",
+      "title": "Interior Mutability with RefCell<T>",
+      "explanation": [
+        "`RefCell<T>` lets you mutate data even through an **immutable** reference, by moving Rust's borrowing rules (`many readers OR one writer`) from compile time to runtime via `.borrow()` and `.borrow_mut()`."
+      ],
+      "syntaxLabel": "RefCell borrow_mut",
+      "syntaxExample": "use std::cell::RefCell;\n\nlet log = RefCell::new(Vec::new()); // not `mut`!\nlog.borrow_mut().push(\"event\");",
+      "task": "Create an **immutable** `let logs = RefCell::new(Vec::new());`, push `\"start\"` and `\"done\"` via `.borrow_mut()`, and print `Logs: [\"start\", \"done\"]` using `.borrow()`.",
+      "expectedDisplay": "Logs: [\"start\", \"done\"]",
+      "starterCode": "",
+      "hint": "Do NOT put `mut` on `logs` — `RefCell` provides controlled interior mutability via `.borrow_mut()`.",
+      "solution": "use std::cell::RefCell;\n\nfn main() {\n    let logs = RefCell::new(Vec::new());\n    logs.borrow_mut().push(\"start\");\n    logs.borrow_mut().push(\"done\");\n    println!(\"Logs: {:?}\", logs.borrow());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "RefCell::new", "message": "Wrap the vector in `RefCell::new(...)`." },
+          { "pattern": ".borrow_mut()", "message": "Mutate through `.borrow_mut()`." }
+        ],
+        "expectedStdout": "Logs: [\"start\", \"done\"]",
+        "successMessage": "`RefCell` is a controlled escape hatch that still enforces memory safety!"
+      }
+    },
+    {
+      "id": "ch15-5",
+      "shortId": "15.5",
+      "title": "Combining Rc<RefCell<T>> (Shared Mutable State)",
+      "explanation": [
+        "`Rc<T>` gives multiple owners (read-only); `RefCell<T>` gives interior mutability. Combining `Rc<RefCell<T>>` lets multiple owners mutate the same data on a single thread!"
+      ],
+      "syntaxLabel": "Rc<RefCell<T>>",
+      "syntaxExample": "let shared = Rc::new(RefCell::new(0));\nlet a = Rc::clone(&shared);\n*a.borrow_mut() += 5;",
+      "task": "Create a shared `Rc<RefCell<i32>>` starting at `10`, clone two handles `h1` and `h2`, have `h1` add `5` and `h2` multiply by `3`, and print the final value (`45`) through the original handle.",
+      "expectedDisplay": "45",
+      "starterCode": "",
+      "hint": "Dereference `.borrow_mut()` with `*h1.borrow_mut() += 5;` and `*h2.borrow_mut() *= 3;`.",
+      "solution": "use std::cell::RefCell;\nuse std::rc::Rc;\n\nfn main() {\n    let val = Rc::new(RefCell::new(10));\n    let h1 = Rc::clone(&val);\n    let h2 = Rc::clone(&val);\n    *h1.borrow_mut() += 5;\n    *h2.borrow_mut() *= 3;\n    println!(\"{}\", val.borrow());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Rc::new", "message": "Use `Rc::new`." },
+          { "pattern": "RefCell::new", "message": "Wrap the inner value in `RefCell::new`." }
+        ],
+        "expectedStdout": "45",
+        "successMessage": "Compare single-threaded `Rc<RefCell<T>>` vs multi-threaded `Arc<Mutex<T>>` — exact same mental model!"
+      }
+    },
+    {
+      "id": "ch15-6",
+      "shortId": "15.6",
+      "title": "Section 15 Challenge: Recursive Expression Tree",
+      "explanation": [
+        "Build a tiny AST (abstract syntax tree) evaluator using `enum` + `Box` — a classic Rust strength!"
+      ],
+      "task": "Define `enum Expr { Val(i32), Add(Box<Expr>, Box<Expr>), Mul(Box<Expr>, Box<Expr>) }` with `fn eval(&self) -> i32`. Build `(2 + 3) * 4` and print `Result: 20`.",
+      "expectedDisplay": "Result: 20",
+      "starterCode": "",
+      "hint": "In `eval(&self)`, match `Val(n) => *n`, `Add(l, r) => l.eval() + r.eval()`, `Mul(l, r) => l.eval() * r.eval()`.",
+      "solution": "enum Expr {\n    Val(i32),\n    Add(Box<Expr>, Box<Expr>),\n    Mul(Box<Expr>, Box<Expr>),\n}\n\nimpl Expr {\n    fn eval(&self) -> i32 {\n        match self {\n            Expr::Val(n) => *n,\n            Expr::Add(a, b) => a.eval() + b.eval(),\n            Expr::Mul(a, b) => a.eval() * b.eval(),\n        }\n    }\n}\n\nfn main() {\n    let expr = Expr::Mul(\n        Box::new(Expr::Add(Box::new(Expr::Val(2)), Box::new(Expr::Val(3)))),\n        Box::new(Expr::Val(4)),\n    );\n    println!(\"Result: {}\", expr.eval());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "enum\\s+Expr", "regex": true, "message": "Define `enum Expr`." },
+          { "pattern": "Box<Expr>", "message": "Use `Box<Expr>` for recursive sub-expressions." }
+        ],
+        "expectedStdout": "Result: 20",
+        "successMessage": "Section 15 complete! You just built a real AST evaluator with deterministic memory management."
+      }
+    }
+  ]
+}

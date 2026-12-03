@@ -1,0 +1,143 @@
+{
+  "number": 7,
+  "title": "Structs & Methods",
+  "description": "Create your own custom data types with struct, inspect them with Debug, and attach behavior with impl.",
+  "lessons": [
+    {
+      "id": "ch7-1",
+      "shortId": "7.1",
+      "title": "Defining & Creating a struct",
+      "explanation": [
+        "A `struct` groups named fields into your own custom type (conventionally `PascalCase`). Read fields with dot notation."
+      ],
+      "syntaxLabel": "Struct",
+      "syntaxExample": "struct Point {\n    x: i32,\n    y: i32,\n}\nlet p = Point { x: 3, y: 4 };",
+      "task": "Define `struct Book` with a `title: String` and `pages: u32`. Construct one for `\"The Rust Book\"` (`560` pages) and print `The Rust Book (560 pages)`.",
+      "expectedDisplay": "The Rust Book (560 pages)",
+      "starterCode": "",
+      "hint": "Convert the string literal to an owned `String` for `title`, then read fields with `.title` and `.pages`.",
+      "solution": "struct Book {\n    title: String,\n    pages: u32,\n}\n\nfn main() {\n    let book = Book {\n        title: String::from(\"The Rust Book\"),\n        pages: 560,\n    };\n    println!(\"{} ({} pages)\", book.title, book.pages);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Book", "regex": true, "message": "Define `struct Book`." }
+        ],
+        "expectedStdout": "The Rust Book (560 pages)",
+        "successMessage": "Your first custom Rust type!"
+      }
+    },
+    {
+      "id": "ch7-2",
+      "shortId": "7.2",
+      "title": "Mutating Struct Fields",
+      "explanation": [
+        "Mutability applies to the entire struct binding: mark the variable `let mut` to modify any of its fields."
+      ],
+      "syntaxLabel": "Mutable struct",
+      "syntaxExample": "let mut player = Player { hp: 100 };\nplayer.hp -= 25;",
+      "task": "Define `struct Counter { value: i32 }`, create a mutable instance starting at `10`, add `5` to its field, and print `Counter: 15`.",
+      "expectedDisplay": "Counter: 15",
+      "starterCode": "",
+      "hint": "Use `let mut` on the struct variable, then update its `.value` field.",
+      "solution": "struct Counter {\n    value: i32,\n}\n\nfn main() {\n    let mut c = Counter { value: 10 };\n    c.value += 5;\n    println!(\"Counter: {}\", c.value);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Counter", "regex": true, "message": "Define `struct Counter`." },
+          { "pattern": "let\\s+mut", "regex": true, "message": "Make your `Counter` instance mutable with `let mut`." }
+        ],
+        "expectedStdout": "Counter: 15",
+        "successMessage": "Clean! Mutability in Rust applies to the whole binding, not individual fields."
+      }
+    },
+    {
+      "id": "ch7-3",
+      "shortId": "7.3",
+      "title": "Debug Printing with #[derive(Debug)]",
+      "explanation": [
+        "Custom structs can't be printed with `{}` by default. Put `#[derive(Debug)]` directly above a `struct` to print it with `{:?}`."
+      ],
+      "syntaxLabel": "Deriving Debug",
+      "syntaxExample": "#[derive(Debug)]\nstruct Point { x: i32, y: i32 }\n// println!(\"{p:?}\");",
+      "task": "Define `struct Size { w: u32, h: u32 }` with `Debug` derived, instantiate `800` by `600`, and debug-print it.",
+      "expectedDisplay": "Size { w: 800, h: 600 }",
+      "starterCode": "",
+      "hint": "Place `#[derive(Debug)]` right above `struct Size` and format with `{:?}`.",
+      "solution": "#[derive(Debug)]\nstruct Size {\n    w: u32,\n    h: u32,\n}\n\nfn main() {\n    let s = Size { w: 800, h: 600 };\n    println!(\"{s:?}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "#[derive(Debug)]", "message": "Add `#[derive(Debug)]` above `struct Size`." },
+          { "pattern": ":?", "message": "Use `{:?}` (or `{s:?}`) to debug-print the struct." }
+        ],
+        "expectedStdout": "Size { w: 800, h: 600 }",
+        "successMessage": "`#[derive(Debug)]` + `{:?}` is every Rust dev's favorite debugging tool!"
+      }
+    },
+    {
+      "id": "ch7-4",
+      "shortId": "7.4",
+      "title": "Methods with impl & &self",
+      "explanation": [
+        "Attach methods to a struct inside an `impl TypeName { ... }` block. Read-only methods take `&self` as their first parameter."
+      ],
+      "syntaxLabel": "Method block",
+      "syntaxExample": "impl Circle {\n    fn diameter(&self) -> f64 {\n        self.radius * 2.0\n    }\n}",
+      "task": "Define `struct Rect { w: u32, h: u32 }` with an `area(&self) -> u32` method. Create a `6` by `7` `Rect` and print `Area: 42`.",
+      "expectedDisplay": "Area: 42",
+      "starterCode": "",
+      "hint": "Access fields inside the method via `self.w` and `self.h`.",
+      "solution": "struct Rect {\n    w: u32,\n    h: u32,\n}\n\nimpl Rect {\n    fn area(&self) -> u32 {\n        self.w * self.h\n    }\n}\n\nfn main() {\n    let r = Rect { w: 6, h: 7 };\n    println!(\"Area: {}\", r.area());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "impl\\s+Rect", "regex": true, "message": "Add an `impl Rect` block." },
+          { "pattern": "&self", "message": "Take `&self` in `fn area(&self) -> u32`." }
+        ],
+        "expectedStdout": "Area: 42",
+        "successMessage": "Methods in Rust feel so clean and organized!"
+      }
+    },
+    {
+      "id": "ch7-5",
+      "shortId": "7.5",
+      "title": "Constructors (new) & Mutable Methods (&mut self)",
+      "explanation": [
+        "Functions in `impl` without `self` are associated functions — `fn new(...) -> Self` is the standard constructor pattern (`Type::new(...)`).",
+        "Methods that mutate fields take `&mut self`."
+      ],
+      "syntaxLabel": "Constructor & mutator",
+      "syntaxExample": "impl Tank {\n    fn new(liters: i32) -> Self { Self { liters } }\n    fn refill(&mut self, add: i32) { self.liters += add; }\n}",
+      "task": "Build `Wallet` (`balance: i32`) with a `new` constructor and a `deposit(&mut self, amount: i32)` method. Start with `50`, deposit `25`, and print `Balance: 75`.",
+      "expectedDisplay": "Balance: 75",
+      "starterCode": "",
+      "hint": "Construct with `Wallet::new(50)` into a `let mut` binding so you can call `.deposit(25)`.",
+      "solution": "struct Wallet {\n    balance: i32,\n}\n\nimpl Wallet {\n    fn new(balance: i32) -> Self {\n        Self { balance }\n    }\n\n    fn deposit(&mut self, amount: i32) {\n        self.balance += amount;\n    }\n}\n\nfn main() {\n    let mut w = Wallet::new(50);\n    w.deposit(25);\n    println!(\"Balance: {}\", w.balance);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+new", "regex": true, "message": "Add a `fn new(...) -> Self` constructor." },
+          { "pattern": "&mut self", "message": "Use `&mut self` in `deposit`." }
+        ],
+        "expectedStdout": "Balance: 75",
+        "successMessage": "`Self::new` + `&mut self` — that's the exact pattern used across the entire Rust ecosystem!"
+      }
+    },
+    {
+      "id": "ch7-6",
+      "shortId": "7.6",
+      "title": "Section 7 Mini-Challenge: Complete Rectangle",
+      "explanation": [
+        "Design a complete `Rectangle` type with a constructor and two query methods."
+      ],
+      "task": "Implement `Rectangle` (`w: u32`, `h: u32`) with `new`, `area`, and `is_square`. Test `4x4` (`r1`) and `3x5` (`r2`) to print the exact two lines below.",
+      "expectedDisplay": "r1: area=16, square=true\nr2: area=15, square=false",
+      "starterCode": "",
+      "hint": "`is_square(&self) -> bool` just compares `self.w` and `self.h`.",
+      "solution": "struct Rectangle {\n    w: u32,\n    h: u32,\n}\n\nimpl Rectangle {\n    fn new(w: u32, h: u32) -> Self {\n        Self { w, h }\n    }\n\n    fn area(&self) -> u32 {\n        self.w * self.h\n    }\n\n    fn is_square(&self) -> bool {\n        self.w == self.h\n    }\n}\n\nfn main() {\n    let r1 = Rectangle::new(4, 4);\n    let r2 = Rectangle::new(3, 5);\n    println!(\"r1: area={}, square={}\", r1.area(), r1.is_square());\n    println!(\"r2: area={}, square={}\", r2.area(), r2.is_square());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Rectangle", "regex": true, "message": "Define `struct Rectangle`." },
+          { "pattern": "fn\\s+is_square", "regex": true, "message": "Implement `fn is_square(&self) -> bool`." }
+        ],
+        "expectedStdout": "r1: area=16, square=true\nr2: area=15, square=false",
+        "successMessage": "Section 7 complete! You're writing real structured Rust now."
+      }
+    }
+  ]
+}

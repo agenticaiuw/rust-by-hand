@@ -1,0 +1,219 @@
+{
+  "number": 8,
+  "title": "Enums, match & Option",
+  "description": "Model choices cleanly with enums, handle every case with exhaustive match, and eliminate null bugs with Option<T>.",
+  "lessons": [
+    {
+      "id": "ch8-1",
+      "shortId": "8.1",
+      "title": "Pattern Matching with match",
+      "explanation": [
+        "`match` tests a value against patterns and returns the value of the first matching arm. Matches must be **exhaustive** — use `_` as a catch-all. Patterns also support ranges (`1..=5`) and OR (`6 | 7`)."
+      ],
+      "syntaxLabel": "match expression",
+      "syntaxExample": "let label = match status {\n    200 => \"OK\",\n    404 => \"Missing\",\n    _ => \"Other\",\n};",
+      "task": "Given `day = 6`, use a `match` expression to map `1..=5` to `\"Weekday\"`, `6` or `7` to `\"Weekend\"`, and anything else to `\"Invalid\"`. Print the result.",
+      "expectedDisplay": "Weekend",
+      "starterCode": "",
+      "hint": "Combine `6` and `7` with `|`, and end with a `_` catch-all arm.",
+      "solution": "fn main() {\n    let day = 6;\n    let kind = match day {\n        1..=5 => \"Weekday\",\n        6 | 7 => \"Weekend\",\n        _ => \"Invalid\",\n    };\n    println!(\"{kind}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "match\\s+day",
+            "regex": true,
+            "message": "Use `match day { ... }`."
+          },
+          {
+            "pattern": "_",
+            "message": "Include the `_` catch-all arm."
+          }
+        ],
+        "expectedStdout": "Weekend",
+        "successMessage": "`match` is one of the most loved features in Rust!",
+        "variants": [
+          {
+            "label": "With `day = 3`, prints `Weekday`",
+            "find": "(let\\s+day\\s*(?::[^=]+)?=\\s*)6\\b",
+            "value": "3",
+            "expectedStdout": "Weekday",
+            "missing": "Keep `let day = 6;` — it gets swapped to test other values."
+          },
+          {
+            "label": "With `day = 9`, prints `Invalid`",
+            "find": "(let\\s+day\\s*(?::[^=]+)?=\\s*)6\\b",
+            "value": "9",
+            "expectedStdout": "Invalid",
+            "missing": "Keep `let day = 6;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch8-2",
+      "shortId": "8.2",
+      "title": "Defining an enum",
+      "explanation": [
+        "An `enum` defines a type with a fixed set of named variants. Matching an enum guarantees at compile time that you handled every single variant."
+      ],
+      "syntaxLabel": "Enum & exhaustive match",
+      "syntaxExample": "enum Light { Red, Yellow, Green }\n\nmatch light {\n    Light::Red => \"Stop\",\n    Light::Yellow => \"Slow\",\n    Light::Green => \"Go\",\n}",
+      "task": "Define `enum Direction` with `North`, `South`, `East`, and `West`. Bind `dir` to `Direction::East` and `match` on it (covering all 4 variants) to print `Going East!`.",
+      "expectedDisplay": "Going East!",
+      "starterCode": "",
+      "hint": "Qualify variants with `Direction::...` inside your `match` arms.",
+      "solution": "enum Direction {\n    North,\n    South,\n    East,\n    West,\n}\n\nfn main() {\n    let dir = Direction::East;\n    let label = match dir {\n        Direction::North => \"North\",\n        Direction::South => \"South\",\n        Direction::East => \"East\",\n        Direction::West => \"West\",\n    };\n    println!(\"Going {label}!\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "enum\\s+Direction",
+            "regex": true,
+            "message": "Define `enum Direction`."
+          },
+          {
+            "pattern": "Direction::East",
+            "message": "Use `Direction::East`."
+          }
+        ],
+        "expectedStdout": "Going East!",
+        "successMessage": "Exhaustive enum matching catches missing cases BEFORE your code even runs!",
+        "variants": [
+          {
+            "label": "With `dir = Direction::North`, prints `Going North!`",
+            "find": "(let\\s+dir\\s*(?::[^=]+)?=\\s*)Direction::East\\b",
+            "value": "Direction::North",
+            "expectedStdout": "Going North!",
+            "missing": "Keep `let dir = Direction::East;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch8-3",
+      "shortId": "8.3",
+      "title": "Enums That Carry Data",
+      "explanation": [
+        "Rust enum variants can hold data inside them — even different types per variant. Pattern matching unpacks the payload directly."
+      ],
+      "syntaxLabel": "Data-carrying variants",
+      "syntaxExample": "enum Action {\n    Stop,\n    Move(i32, i32),\n}\nmatch act {\n    Action::Stop => println!(\"Stopped\"),\n    Action::Move(x, y) => println!(\"{x},{y}\"),\n}",
+      "task": "Define `enum Message` with `Quit` and `Echo(String)`. Bind `msg` to an `Echo` holding `\"ping\"`, match on it, and print `Echo: ping` (or `Quit` for `Quit`).",
+      "expectedDisplay": "Echo: ping",
+      "starterCode": "",
+      "hint": "Bind the inner `String` inside the match arm pattern, like `Message::Echo(text) => ...`.",
+      "solution": "enum Message {\n    Quit,\n    Echo(String),\n}\n\nfn main() {\n    let msg = Message::Echo(String::from(\"ping\"));\n    match msg {\n        Message::Quit => println!(\"Quit\"),\n        Message::Echo(text) => println!(\"Echo: {text}\"),\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "Echo\\(String\\)",
+            "regex": true,
+            "message": "Give `Echo` a `String` payload: `Echo(String)`."
+          }
+        ],
+        "expectedStdout": "Echo: ping",
+        "successMessage": "Enums with payloads are a Rust superpower — wait until you see `Option` next!",
+        "variants": [
+          {
+            "label": "With `msg = Message::Quit`, prints `Quit`",
+            "find": "(let\\s+msg\\s*(?::[^=]+)?=\\s*)Message::Echo\\([^;]*\\)",
+            "value": "Message::Quit",
+            "expectedStdout": "Quit",
+            "missing": "Keep `let msg = Message::Echo(...);` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch8-4",
+      "shortId": "8.4",
+      "title": "No Null! Meet Option<T>",
+      "explanation": [
+        "Rust has **no `null`**. Optional values use the built-in `Option<T>` enum, which is either `Some(value)` or `None`."
+      ],
+      "syntaxLabel": "Option<T>",
+      "syntaxExample": "let maybe: Option<i32> = Some(42);\nmatch maybe {\n    Some(n) => println!(\"Got {n}\"),\n    None => println!(\"Nothing\"),\n}",
+      "task": "Write a function taking `Option<i32>` that prints `Found: <val>` for `Some` and `Empty` for `None`. Call it with `Some(10)` and `None`.",
+      "expectedDisplay": "Found: 10\nEmpty",
+      "starterCode": "",
+      "hint": "Use `match` on the `Option<i32>` parameter with arms for `Some(v)` and `None`.",
+      "solution": "fn show(opt: Option<i32>) {\n    match opt {\n        Some(v) => println!(\"Found: {v}\"),\n        None => println!(\"Empty\"),\n    }\n}\n\nfn main() {\n    show(Some(10));\n    show(None);\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "Some(",
+            "message": "Use `Some(...)`."
+          },
+          {
+            "pattern": "None",
+            "message": "Handle `None`."
+          }
+        ],
+        "expectedStdout": "Found: 10\nEmpty",
+        "successMessage": "Goodbye NullPointerException forever! Rust makes you handle `None` explicitly."
+      }
+    },
+    {
+      "id": "ch8-5",
+      "shortId": "8.5",
+      "title": "Short-Hand: if let",
+      "explanation": [
+        "When you only care about matching **one** variant (like `Some(x)`) and want to ignore the rest, `if let` is a concise alternative to `match`."
+      ],
+      "syntaxLabel": "if let",
+      "syntaxExample": "if let Some(drink) = favorite {\n    println!(\"Drinking {drink}\");\n}",
+      "task": "Bind `nickname: Option<&str>` to `Some(\"Ferris\")`, use `if let` to unwrap it, and print `Welcome, Ferris!`.",
+      "expectedDisplay": "Welcome, Ferris!",
+      "starterCode": "",
+      "hint": "Pattern goes on the left of `=`, the `Option` variable goes on the right.",
+      "solution": "fn main() {\n    let nickname: Option<&str> = Some(\"Ferris\");\n    if let Some(name) = nickname {\n        println!(\"Welcome, {name}!\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "if\\s+let\\s+Some\\(",
+            "regex": true,
+            "message": "Use `if let Some(...) = ...`."
+          }
+        ],
+        "expectedStdout": "Welcome, Ferris!",
+        "successMessage": "`if let` keeps single-branch matching super tidy!",
+        "variants": [
+          {
+            "label": "With `nickname = None`, prints nothing",
+            "find": "(let\\s+nickname\\s*(?::[^=]+)?=\\s*)Some\\([^;]*\\)",
+            "value": "None",
+            "expectedStdout": "",
+            "missing": "Keep `let nickname = Some(\"Ferris\");` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch8-6",
+      "shortId": "8.6",
+      "title": "Section 8 Mini-Challenge: Safe Division",
+      "explanation": [
+        "Use `Option<i32>` to make division safe against dividing by zero."
+      ],
+      "task": "Write `safe_div(a: i32, b: i32) -> Option<i32>` returning `None` if `b == 0` and `Some(a / b)` otherwise. Test `(20, 4)` and `(20, 0)` in `main` using `match`.",
+      "expectedDisplay": "Result: 5\nCannot divide by zero",
+      "starterCode": "",
+      "hint": "Return an `if`/`else` expression from `safe_div`, then `match` its result in `main`.",
+      "solution": "fn safe_div(a: i32, b: i32) -> Option<i32> {\n    if b == 0 {\n        None\n    } else {\n        Some(a / b)\n    }\n}\n\nfn main() {\n    for b in [4, 0] {\n        match safe_div(20, b) {\n            Some(val) => println!(\"Result: {val}\"),\n            None => println!(\"Cannot divide by zero\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "fn\\s+safe_div\\s*\\(.*\\)\\s*->\\s*Option<i32>",
+            "regex": true,
+            "message": "Define `fn safe_div(a: i32, b: i32) -> Option<i32>`."
+          },
+          {
+            "pattern": "None",
+            "message": "Return `None` when dividing by zero."
+          }
+        ],
+        "expectedStdout": "Result: 5\nCannot divide by zero",
+        "successMessage": "Section 8 complete! You've built a solid Rust core foundation!"
+      }
+    }
+  ]
+}

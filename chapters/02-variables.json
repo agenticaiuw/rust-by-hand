@@ -1,0 +1,211 @@
+{
+  "number": 2,
+  "title": "Variables & Mutability",
+  "description": "Store values with let, discover why Rust makes variables immutable by default, and use mut, shadowing, and const.",
+  "lessons": [
+    {
+      "id": "ch2-1",
+      "shortId": "2.1",
+      "title": "Creating a Variable with let",
+      "explanation": [
+        "Use `let` to bind a name to a value. Rust infers the type automatically."
+      ],
+      "syntaxLabel": "Declaring a variable",
+      "syntaxExample": "let apples = 5;\nprintln!(\"Apples: {}\", apples);",
+      "task": "Bind a variable named `score` to `42` and print `Score: 42`.",
+      "expectedDisplay": "Score: 42",
+      "starterCode": "",
+      "hint": "Declare `score` with `let` inside `main`, then pass it to `println!`.",
+      "solution": "fn main() {\n    let score = 42;\n    println!(\"Score: {}\", score);\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "let\\s+score\\s*=",
+            "regex": true,
+            "message": "Create a variable named `score` using `let`."
+          }
+        ],
+        "expectedStdout": "Score: 42",
+        "successMessage": "Nice! You declared and printed your first Rust variable."
+      }
+    },
+    {
+      "id": "ch2-2",
+      "shortId": "2.2",
+      "title": "Immutable by Default (and mut)",
+      "explanation": [
+        "Variables in Rust are **immutable by default** — once set, they cannot be reassigned.",
+        "Add `mut` after `let` when a value needs to change."
+      ],
+      "syntaxLabel": "Mutable binding",
+      "syntaxExample": "let mut lives = 3;\nlives = 2;",
+      "task": "Run the broken code to see the compiler error, then fix it so `level` updates from `1` to `2`.",
+      "expectedDisplay": "Level: 2",
+      "starterCode": "fn main() {\n    let level = 1;\n    level = 2;\n    println!(\"Level: {}\", level);\n}\n",
+      "hint": "Look at the `help:` line in rustc's output — it tells you which keyword to add.",
+      "solution": "fn main() {\n    let mut level = 1;\n    level = 2;\n    println!(\"Level: {}\", level);\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "let\\s+mut\\s+level",
+            "regex": true,
+            "message": "Make `level` mutable using `let mut level`."
+          }
+        ],
+        "expectedStdout": "Level: 2",
+        "successMessage": "You just learned one of Rust's core habits: `let` by default, `let mut` only when needed!"
+      }
+    },
+    {
+      "id": "ch2-3",
+      "shortId": "2.3",
+      "title": "Updating Variables with += and -=",
+      "explanation": [
+        "Mutable variables support compound assignment operators like `+=` and `-=`."
+      ],
+      "syntaxLabel": "Compound updates",
+      "syntaxExample": "let mut hp = 100;\nhp -= 20;\nhp += 5;",
+      "task": "Start a mutable `coins` variable at `10`. Add `15` using `+=`, subtract `4` using `-=`, and print the result.",
+      "expectedDisplay": "Coins: 21",
+      "starterCode": "",
+      "hint": "Make `coins` mutable, apply both compound operators, then print.",
+      "solution": "fn main() {\n    let mut coins = 10;\n    coins += 15;\n    coins -= 4;\n    println!(\"Coins: {}\", coins);\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "let\\s+mut\\s+coins",
+            "regex": true,
+            "message": "Use `let mut coins`."
+          },
+          {
+            "pattern": "+=",
+            "message": "Use `+=` to add to `coins`."
+          },
+          {
+            "pattern": "-=",
+            "message": "Use `-=` to subtract from `coins`."
+          }
+        ],
+        "expectedStdout": "Coins: 21",
+        "successMessage": "Smooth! Mutable updates work just like you'd expect."
+      }
+    },
+    {
+      "id": "ch2-4",
+      "shortId": "2.4",
+      "title": "Inline Variable Printing ({name})",
+      "explanation": [
+        "You can place variable names directly inside `{}` in `println!`, instead of passing extra arguments after commas."
+      ],
+      "syntaxLabel": "Inline formatting",
+      "syntaxExample": "let lang = \"Rust\";\nlet year = 2025;\nprintln!(\"{lang} in {year}\");",
+      "task": "Create `city` (`\"Tokyo\"`) and `temp` (`22`). Print `Tokyo: 22C` using inline `{city}` and `{temp}` placeholders.",
+      "expectedDisplay": "Tokyo: 22C",
+      "starterCode": "",
+      "hint": "Put the variable names right inside the curly braces in the format string.",
+      "solution": "fn main() {\n    let city = \"Tokyo\";\n    let temp = 22;\n    println!(\"{city}: {temp}C\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "{city}",
+            "message": "Put `{city}` directly inside the `println!` string."
+          },
+          {
+            "pattern": "{temp}",
+            "message": "Put `{temp}` directly inside the `println!` string."
+          }
+        ],
+        "expectedStdout": "Tokyo: 22C",
+        "successMessage": "So clean! Inline `{var}` formatting makes Rust print statements super readable."
+      }
+    },
+    {
+      "id": "ch2-5",
+      "shortId": "2.5",
+      "title": "Shadowing Variables",
+      "explanation": [
+        "Declaring a new `let` with the **same name** replaces the previous binding. This is called **shadowing**.",
+        "Unlike `mut`, shadowing keeps the variable immutable after each transformation (and can even change its type)."
+      ],
+      "syntaxLabel": "Shadowing",
+      "syntaxExample": "let n = 5;\nlet n = n + 1;\nlet n = n * 2;",
+      "task": "Without using `mut`, start `x` at `4`, shadow it by adding `6`, shadow it again by multiplying by `3`, and print `30`.",
+      "expectedDisplay": "30",
+      "starterCode": "",
+      "hint": "Redeclare `x` with `let` each time. Remember `println!` always needs quotes around its format string.",
+      "solution": "fn main() {\n    let x = 4;\n    let x = x + 6;\n    let x = x * 3;\n    println!(\"{x}\");\n}",
+      "check": {
+        "codeMustNotContain": [
+          {
+            "pattern": "\\bmut\\b",
+            "regex": true,
+            "message": "Solve this one with shadowing (`let x = ...`) instead of `mut`."
+          }
+        ],
+        "codeMustContain": [
+          {
+            "pattern": "let\\s+x\\s*=.*\\n\\s*let\\s+x\\s*=",
+            "regex": true,
+            "message": "Shadow `x` by redeclaring it with `let x = ...`."
+          }
+        ],
+        "expectedStdout": "30",
+        "successMessage": "You nailed shadowing! It's very idiomatic in Rust."
+      }
+    },
+    {
+      "id": "ch2-6",
+      "shortId": "2.6",
+      "title": "Constants with const",
+      "explanation": [
+        "`const` defines a value fixed at compile time."
+      ],
+      "bullets": [
+        "A type annotation (like `: u32`) is **mandatory**.",
+        "Names use `SCREAMING_SNAKE_CASE` by convention."
+      ],
+      "syntaxLabel": "Constant declaration",
+      "syntaxExample": "const MAX_PLAYERS: u32 = 4;",
+      "task": "Define a constant `SECONDS_IN_MIN` equal to `60`, compute how many seconds are in an hour from it, and print `1 hour = 3600 seconds`.",
+      "expectedDisplay": "1 hour = 3600 seconds",
+      "starterCode": "",
+      "hint": "Remember `const` requires a type (e.g. `: u32`), and expressions like `a * b` can't go directly inside `{...}` — either bind a variable or pass it after a comma.",
+      "solution": "const SECONDS_IN_MIN: u32 = 60;\n\nfn main() {\n    let hour = SECONDS_IN_MIN * 60;\n    println!(\"1 hour = {hour} seconds\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "const\\s+SECONDS_IN_MIN\\s*:\\s*\\w+\\s*=\\s*60",
+            "regex": true,
+            "message": "Declare `const SECONDS_IN_MIN: u32 = 60;`."
+          }
+        ],
+        "expectedStdout": "1 hour = 3600 seconds",
+        "successMessage": "Spot on! Constants are baked right in at compile time."
+      }
+    },
+    {
+      "id": "ch2-7",
+      "shortId": "2.7",
+      "title": "Section 2 Mini-Challenge: Score Tracker",
+      "explanation": [
+        "Combine immutable bindings, mutable bindings, updates, and printing from memory."
+      ],
+      "task": "Track a player named `Kai` starting with a mutable `score` of `0`. Print the starting line, add `100`, add `50`, and print the final line.",
+      "expectedDisplay": "Kai starts at 0\nKai finishes with 150",
+      "starterCode": "",
+      "hint": "Keep `player` immutable, make `score` mutable, and print once before the updates and once after.",
+      "solution": "fn main() {\n    let player = \"Kai\";\n    let mut score = 0;\n    println!(\"{player} starts at {score}\");\n    score += 100;\n    score += 50;\n    println!(\"{player} finishes with {score}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "let\\s+mut\\s+score",
+            "regex": true,
+            "message": "Track `score` with `let mut score`."
+          }
+        ],
+        "expectedStdout": "Kai starts at 0\nKai finishes with 150",
+        "successMessage": "Section 2 complete! You've got variables and mutability down."
+      }
+    }
+  ]
+}

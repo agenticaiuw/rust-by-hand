@@ -1,0 +1,143 @@
+{
+  "number": 13,
+  "title": "Lifetimes: Safety Without a GC",
+  "description": "See how Rust eliminates garbage-collector pauses AND dangling pointers by proving reference lifetimes at compile time.",
+  "lessons": [
+    {
+      "id": "ch13-1",
+      "shortId": "13.1",
+      "title": "Why Lifetimes Exist (No Dangling References)",
+      "explanation": [
+        "In C/C++, returning a pointer to a local variable causes silent memory corruption. Java/Go avoid that with a garbage collector (which adds pauses and memory overhead).",
+        "Rust's borrow checker enforces at compile time that **no reference can outlive the data it points to** — zero GC, zero dangling pointers."
+      ],
+      "syntaxLabel": "Valid vs dangling scope",
+      "syntaxExample": "let r;\nlet x = 5;\nr = &x; // x lives at least as long as r",
+      "task": "Run the starter code to see Rust catch a dangling reference at compile time, then restructure the scopes so `val` lives long enough and the program prints `42`.",
+      "expectedDisplay": "42",
+      "starterCode": "fn main() {\n    let r;\n    {\n        let val = 42;\n        r = &val;\n    }\n    println!(\"{r}\");\n}\n",
+      "hint": "Move `val` so it lives in the same scope as `r` (or print inside the inner scope before `val` is dropped).",
+      "solution": "fn main() {\n    let val = 42;\n    let r = &val;\n    println!(\"{r}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "&val", "message": "Keep borrowing `val` via `&val`." }
+        ],
+        "expectedStdout": "42",
+        "successMessage": "The borrow checker stopped a use-after-free before your program even existed!"
+      }
+    },
+    {
+      "id": "ch13-2",
+      "shortId": "13.2",
+      "title": "Lifetime Annotations (<'a>)",
+      "explanation": [
+        "When a function takes multiple references and returns a reference, Rust asks you to relate their lifetimes with `<'a>` — meaning the returned reference stays valid as long as **both** inputs are valid.",
+        "Lifetime annotations never change how long values live; they only describe relationships for the compiler to verify."
+      ],
+      "syntaxLabel": "Explicit lifetime parameter",
+      "syntaxExample": "fn pick_first<'a>(a: &'a str, _b: &'a str) -> &'a str {\n    a\n}",
+      "task": "Write `longest<'a>(a: &'a str, b: &'a str) -> &'a str` returning whichever string slice is longer (by `.len()`). Call it on `\"rust\"` and `\"ownership\"` and print `ownership`.",
+      "expectedDisplay": "ownership",
+      "starterCode": "",
+      "hint": "Compare `a.len() >= b.len()` and return `a` or `b` directly — no allocations needed.",
+      "solution": "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\nfn main() {\n    let s1 = String::from(\"rust\");\n    let s2 = String::from(\"ownership\");\n    println!(\"{}\", longest(&s1, &s2));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+longest\\s*<\\s*'a\\s*>", "regex": true, "message": "Annotate `longest` with `<'a>`." }
+        ],
+        "expectedStdout": "ownership",
+        "successMessage": "Zero allocations, provably safe reference return!"
+      }
+    },
+    {
+      "id": "ch13-3",
+      "shortId": "13.3",
+      "title": "Zero-Copy Structs with Lifetimes",
+      "explanation": [
+        "A major reason Rust dominates parsers and web servers is **zero-copy data structures**: a struct can hold `&'a str` slices directly into an input buffer without allocating a single new `String`.",
+        "Annotating `struct Excerpt<'a>` tells Rust the struct cannot outlive the text it borrows from."
+      ],
+      "syntaxLabel": "Struct holding a reference",
+      "syntaxExample": "struct Token<'a> {\n    raw: &'a str,\n}",
+      "task": "Define `struct Excerpt<'a> { part: &'a str }`. In `main`, own `let novel = String::from(\"Rust is fast. No GC.\");`, borrow the slice up to the first `.` into an `Excerpt`, and print `Rust is fast`.",
+      "expectedDisplay": "Rust is fast",
+      "starterCode": "",
+      "hint": "Split on `'.'` with `.split('.').next()` (or slice `&novel[..12]`) to get a `&str` without cloning.",
+      "solution": "struct Excerpt<'a> {\n    part: &'a str,\n}\n\nfn main() {\n    let novel = String::from(\"Rust is fast. No GC.\");\n    let first = novel.split('.').next().unwrap();\n    let ex = Excerpt { part: first };\n    println!(\"{}\", ex.part);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Excerpt\\s*<\\s*'a\\s*>", "regex": true, "message": "Define `struct Excerpt<'a>`." },
+          { "pattern": "&'a str", "message": "Store a borrowed `&'a str` field inside `Excerpt`." }
+        ],
+        "expectedStdout": "Rust is fast",
+        "successMessage": "Zero-copy structs are a huge reason Rust parsers fly at gigabytes per second!"
+      }
+    },
+    {
+      "id": "ch13-4",
+      "shortId": "13.4",
+      "title": "Independent Lifetimes (<'a, 'b>)",
+      "explanation": [
+        "If a function takes two references but only returns a reference tied to the **first** one, tying both to `'a` is overly restrictive — the second argument might live in a shorter inner scope!",
+        "Using `<'a, 'b>` (or omitting `'b` via elision) lets the second reference drop freely."
+      ],
+      "syntaxLabel": "Separate lifetimes",
+      "syntaxExample": "fn keep_left<'a, 'b>(left: &'a str, _right: &'b str) -> &'a str {\n    left\n}",
+      "task": "Fix the starter code's lifetime signature on `first_if_nonempty` so `inner` can be dropped inside the block while `res` (borrowing `outer`) still prints `hello`.",
+      "expectedDisplay": "hello",
+      "starterCode": "fn first_if_nonempty<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if !b.is_empty() { a } else { \"\" }\n}\n\nfn main() {\n    let outer = String::from(\"hello\");\n    let res;\n    {\n        let inner = String::from(\"check\");\n        res = first_if_nonempty(&outer, &inner);\n    }\n    println!(\"{res}\");\n}\n",
+      "hint": "Give `b` its own lifetime `'b` since the returned `&'a str` never borrows from `b`.",
+      "solution": "fn first_if_nonempty<'a, 'b>(a: &'a str, b: &'b str) -> &'a str {\n    if !b.is_empty() { a } else { \"\" }\n}\n\nfn main() {\n    let outer = String::from(\"hello\");\n    let res;\n    {\n        let inner = String::from(\"check\");\n        res = first_if_nonempty(&outer, &inner);\n    }\n    println!(\"{res}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "'b", "message": "Give the second parameter its own lifetime `'b`." }
+        ],
+        "expectedStdout": "hello",
+        "successMessage": "Now you really understand what lifetime parameters express to the borrow checker!"
+      }
+    },
+    {
+      "id": "ch13-5",
+      "shortId": "13.5",
+      "title": "The 'static Lifetime",
+      "explanation": [
+        "`'static` means a reference is valid for the **entire duration of the program**. All string literals (`\"hello\"`) are stored directly in the compiled binary and have type `&'static str`."
+      ],
+      "syntaxLabel": "'static return",
+      "syntaxExample": "fn status_text(ok: bool) -> &'static str {\n    if ok { \"UP\" } else { \"DOWN\" }\n}",
+      "task": "Write `fn label_for(code: u16) -> &'static str` mapping `200` to `\"OK\"`, `404` to `\"Not Found\"`, and anything else to `\"Unknown\"`. Print results for `200`, `404`, and `500`.",
+      "expectedDisplay": "OK\nNot Found\nUnknown",
+      "starterCode": "",
+      "hint": "Return string literals from a `match` expression — every string literal is automatically `&'static str`.",
+      "solution": "fn label_for(code: u16) -> &'static str {\n    match code {\n        200 => \"OK\",\n        404 => \"Not Found\",\n        _ => \"Unknown\",\n    }\n}\n\nfn main() {\n    for c in [200, 404, 500] {\n        println!(\"{}\", label_for(c));\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "&'static str", "message": "Use `&'static str` as the return type." }
+        ],
+        "expectedStdout": "OK\nNot Found\nUnknown",
+        "successMessage": "`&'static str` lives right in your binary's read-only memory — zero heap allocation!"
+      }
+    },
+    {
+      "id": "ch13-6",
+      "shortId": "13.6",
+      "title": "Section 13 Challenge: Zero-Copy KeyValue<'a>",
+      "explanation": [
+        "Build a zero-copy parser struct that borrows both `key` and `val` slices directly from a raw input line."
+      ],
+      "task": "Define `struct KeyValue<'a> { key: &'a str, val: &'a str }` with `impl<'a> KeyValue<'a>` containing `fn parse(line: &'a str) -> Option<Self>` (splitting on `':'` and trimming whitespace with `.trim()`). Parse `\"host : localhost\"` and print `host=localhost`.",
+      "expectedDisplay": "host=localhost",
+      "starterCode": "",
+      "hint": "Use `line.split_once(':')` and call `.trim()` on both sides (`.trim()` returns a borrowed `&'a str`!).",
+      "solution": "struct KeyValue<'a> {\n    key: &'a str,\n    val: &'a str,\n}\n\nimpl<'a> KeyValue<'a> {\n    fn parse(line: &'a str) -> Option<Self> {\n        let (k, v) = line.split_once(':')?;\n        Some(Self {\n            key: k.trim(),\n            val: v.trim(),\n        })\n    }\n}\n\nfn main() {\n    let input = String::from(\"host : localhost\");\n    if let Some(kv) = KeyValue::parse(&input) {\n        println!(\"{}={}\", kv.key, kv.val);\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+KeyValue\\s*<\\s*'a\\s*>", "regex": true, "message": "Define `struct KeyValue<'a>`." },
+          { "pattern": "impl\\s*<\\s*'a\\s*>\\s*KeyValue\\s*<\\s*'a\\s*>", "regex": true, "message": "Implement methods in `impl<'a> KeyValue<'a>`." }
+        ],
+        "expectedStdout": "host=localhost",
+        "successMessage": "Section 13 complete! You just wrote a zero-copy, memory-safe parser with zero GC overhead."
+      }
+    }
+  ]
+}

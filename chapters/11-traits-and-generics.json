@@ -1,0 +1,142 @@
+{
+  "number": 11,
+  "title": "Generics & Traits",
+  "description": "Write reusable code across types with generics (<T>), define shared behavior with traits, and use trait bounds.",
+  "lessons": [
+    {
+      "id": "ch11-1",
+      "shortId": "11.1",
+      "title": "Generic Functions (<T>)",
+      "explanation": [
+        "Generics let a single function work on **any** type `T` with zero runtime overhead — Rust compiles specialized machine code for each concrete type you use."
+      ],
+      "syntaxLabel": "Generic function",
+      "syntaxExample": "fn identity<T>(value: T) -> T {\n    value\n}",
+      "task": "Write a generic function `first<T>(items: &[T]) -> Option<&T>` returning the first element of any slice. Call it on `&[10, 20, 30]` and `&[\"a\", \"b\"]` and print both results.",
+      "expectedDisplay": "10\na",
+      "starterCode": "",
+      "hint": "Slices have a `.first()` method (or `.get(0)`), both returning `Option<&T>`.",
+      "solution": "fn first<T>(items: &[T]) -> Option<&T> {\n    items.get(0)\n}\n\nfn main() {\n    if let Some(n) = first(&[10, 20, 30]) {\n        println!(\"{n}\");\n    }\n    if let Some(s) = first(&[\"a\", \"b\"]) {\n        println!(\"{s}\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+first\\s*<\\s*T\\s*>", "regex": true, "message": "Make `first` generic over `<T>`." }
+        ],
+        "expectedStdout": "10\na",
+        "successMessage": "One function, any type — zero runtime cost!"
+      }
+    },
+    {
+      "id": "ch11-2",
+      "shortId": "11.2",
+      "title": "Generic Structs (struct Pair<T>)",
+      "explanation": [
+        "Structs and their `impl<T>` blocks can also be parameterized over one or more type parameters."
+      ],
+      "syntaxLabel": "Generic struct & impl",
+      "syntaxExample": "struct Wrapper<T> { value: T }\n\nimpl<T> Wrapper<T> {\n    fn unwrap(self) -> T { self.value }\n}",
+      "task": "Define `struct Pair<T> { first: T, second: T }` with a `swap(self) -> Pair<T>` method that swaps `first` and `second`. Swap `Pair { first: 1, second: 2 }` and `Pair { first: \"x\", second: \"y\" }` and print both.",
+      "expectedDisplay": "2, 1\ny, x",
+      "starterCode": "",
+      "hint": "Remember to write `impl<T> Pair<T>` when implementing methods for a generic struct.",
+      "solution": "struct Pair<T> {\n    first: T,\n    second: T,\n}\n\nimpl<T> Pair<T> {\n    fn swap(self) -> Pair<T> {\n        Pair {\n            first: self.second,\n            second: self.first,\n        }\n    }\n}\n\nfn main() {\n    let p1 = Pair { first: 1, second: 2 }.swap();\n    let p2 = Pair { first: \"x\", second: \"y\" }.swap();\n    println!(\"{}, {}\", p1.first, p1.second);\n    println!(\"{}, {}\", p2.first, p2.second);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Pair\\s*<\\s*T\\s*>", "regex": true, "message": "Define `struct Pair<T>`." },
+          { "pattern": "impl\\s*<\\s*T\\s*>\\s*Pair\\s*<\\s*T\\s*>", "regex": true, "message": "Implement methods in `impl<T> Pair<T>`." }
+        ],
+        "expectedStdout": "2, 1\ny, x",
+        "successMessage": "Generic structs + `impl<T>` unlocked!"
+      }
+    },
+    {
+      "id": "ch11-3",
+      "shortId": "11.3",
+      "title": "Defining & Implementing a trait",
+      "explanation": [
+        "A `trait` defines shared behavior (like an interface) that any type can implement with `impl TraitName for TypeName`."
+      ],
+      "syntaxLabel": "Trait definition & impl",
+      "syntaxExample": "trait Speak {\n    fn speak(&self) -> String;\n}\n\nstruct Dog;\nimpl Speak for Dog {\n    fn speak(&self) -> String { String::from(\"Woof\") }\n}",
+      "task": "Define `trait Describe { fn describe(&self) -> String; }`. Implement it for `struct Cat { name: String }` (returning `\"Cat: <name>\"`) and `struct Car { year: u32 }` (returning `\"Car (<year>)\"`). Print both for `\"Milo\"` and `2024`.",
+      "expectedDisplay": "Cat: Milo\nCar (2024)",
+      "starterCode": "",
+      "hint": "Use `format!(...)` inside each `describe(&self)` implementation to build a `String`.",
+      "solution": "trait Describe {\n    fn describe(&self) -> String;\n}\n\nstruct Cat {\n    name: String,\n}\n\nstruct Car {\n    year: u32,\n}\n\nimpl Describe for Cat {\n    fn describe(&self) -> String {\n        format!(\"Cat: {}\", self.name)\n    }\n}\n\nimpl Describe for Car {\n    fn describe(&self) -> String {\n        format!(\"Car ({})\", self.year)\n    }\n}\n\nfn main() {\n    let c = Cat { name: String::from(\"Milo\") };\n    let car = Car { year: 2024 };\n    println!(\"{}\", c.describe());\n    println!(\"{}\", car.describe());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "trait\\s+Describe", "regex": true, "message": "Define `trait Describe`." },
+          { "pattern": "impl\\s+Describe\\s+for", "regex": true, "message": "Implement `Describe` for your structs." }
+        ],
+        "expectedStdout": "Cat: Milo\nCar (2024)",
+        "successMessage": "Traits are how Rust achieves clean polymorphism without class inheritance!"
+      }
+    },
+    {
+      "id": "ch11-4",
+      "shortId": "11.4",
+      "title": "Trait Bounds (impl Trait / T: Trait)",
+      "explanation": [
+        "Functions can accept **any** type that implements a trait using `&impl MyTrait` (or generic bound `fn f<T: MyTrait>(x: &T)`)."
+      ],
+      "syntaxLabel": "Trait bound parameter",
+      "syntaxExample": "fn announce(item: &impl Speak) {\n    println!(\"{}\", item.speak());\n}",
+      "task": "Define `trait Area { fn area(&self) -> f64; }`, implement it for `Square { side: f64 }` and `Rect { w: f64, h: f64 }`, and write a single function `print_area(shape: &impl Area)` that prints `Area: <val:.1>`. Call it on a `4.0` square and a `3.0 x 5.0` rect.",
+      "expectedDisplay": "Area: 16.0\nArea: 15.0",
+      "starterCode": "",
+      "hint": "Pass `&sq` and `&rect` to `print_area`, which calls `shape.area()`.",
+      "solution": "trait Area {\n    fn area(&self) -> f64;\n}\n\nstruct Square {\n    side: f64,\n}\n\nstruct Rect {\n    w: f64,\n    h: f64,\n}\n\nimpl Area for Square {\n    fn area(&self) -> f64 {\n        self.side * self.side\n    }\n}\n\nimpl Area for Rect {\n    fn area(&self) -> f64 {\n        self.w * self.h\n    }\n}\n\nfn print_area(shape: &impl Area) {\n    println!(\"Area: {:.1}\", shape.area());\n}\n\nfn main() {\n    let s = Square { side: 4.0 };\n    let r = Rect { w: 3.0, h: 5.0 };\n    print_area(&s);\n    print_area(&r);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "trait\\s+Area", "regex": true, "message": "Define `trait Area`." },
+          { "pattern": "(impl\\s+Area|:\\s*Area)", "regex": true, "message": "Constrain `print_area` using `impl Area` or a `<T: Area>` bound." }
+        ],
+        "expectedStdout": "Area: 16.0\nArea: 15.0",
+        "successMessage": "One function working across unrelated structs via traits!"
+      }
+    },
+    {
+      "id": "ch11-5",
+      "shortId": "11.5",
+      "title": "Standard Trait: Display",
+      "explanation": [
+        "Implementing `std::fmt::Display` lets your custom type format cleanly with `{}` (not just `{:?}`)."
+      ],
+      "syntaxLabel": "Implementing Display",
+      "syntaxExample": "use std::fmt;\n\nimpl fmt::Display for Point {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"({}, {})\", self.x, self.y)\n    }\n}",
+      "task": "Define `struct Version { major: u32, minor: u32 }` and implement `std::fmt::Display` so `println!(\"{v}\")` prints `v1.9` for `major: 1, minor: 9`.",
+      "expectedDisplay": "v1.9",
+      "starterCode": "",
+      "hint": "Use `write!(f, \"v{}.{}\", self.major, self.minor)` inside `fmt`.",
+      "solution": "use std::fmt;\n\nstruct Version {\n    major: u32,\n    minor: u32,\n}\n\nimpl fmt::Display for Version {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"v{}.{}\", self.major, self.minor)\n    }\n}\n\nfn main() {\n    let v = Version { major: 1, minor: 9 };\n    println!(\"{v}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Display\\s+for\\s+Version", "regex": true, "message": "Implement `Display` for `Version`." },
+          { "pattern": "write!", "message": "Write formatted output with `write!(f, ...)`." }
+        ],
+        "expectedStdout": "v1.9",
+        "successMessage": "Now your custom types integrate seamlessly with `{}` and `.to_string()`!"
+      }
+    },
+    {
+      "id": "ch11-6",
+      "shortId": "11.6",
+      "title": "Section 11 Mini-Challenge: Generic largest()",
+      "explanation": [
+        "To compare generic values with `>`, constrain `T` with `PartialOrd` (and `Copy` if returning by value, or return `&T`)."
+      ],
+      "task": "Write `fn largest<T: PartialOrd + Copy>(list: &[T]) -> T` that finds and returns the maximum item in a non-empty slice. Print the largest in `&[34, 50, 25, 100, 65]` and `&['y', 'm', 'a', 'q']`.",
+      "expectedDisplay": "100\ny",
+      "starterCode": "",
+      "hint": "Start `let mut max = list[0];` and loop through `&list[1..]` updating `max` whenever `item > max`.",
+      "solution": "fn largest<T: PartialOrd + Copy>(list: &[T]) -> T {\n    let mut max = list[0];\n    for &item in &list[1..] {\n        if item > max {\n            max = item;\n        }\n    }\n    max\n}\n\nfn main() {\n    println!(\"{}\", largest(&[34, 50, 25, 100, 65]));\n    println!(\"{}\", largest(&['y', 'm', 'a', 'q']));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "PartialOrd", "message": "Bound `T` with `PartialOrd` so `>` works." },
+          { "pattern": "fn\\s+largest\\s*<", "regex": true, "message": "Make `largest` generic." }
+        ],
+        "expectedStdout": "100\ny",
+        "successMessage": "Section 11 complete! Generics and traits are the backbone of idiomatic Rust."
+      }
+    }
+  ]
+}

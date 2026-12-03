@@ -1,0 +1,143 @@
+{
+  "number": 12,
+  "title": "Closures & Iterators",
+  "description": "Write expressive, zero-cost data pipelines with closures, map, filter, sum, fold, and collect.",
+  "lessons": [
+    {
+      "id": "ch12-1",
+      "shortId": "12.1",
+      "title": "Closures (|args| expr)",
+      "explanation": [
+        "A **closure** is an anonymous inline function written with pipes `|x| ...`. Unlike `fn`, closures infer parameter types and can capture variables from their surrounding scope."
+      ],
+      "syntaxLabel": "Capturing closure",
+      "syntaxExample": "let factor = 3;\nlet scale = |n| n * factor;\nprintln!(\"{}\", scale(7)); // 21",
+      "task": "Bind `bonus = 10` and define a closure `add_bonus` that captures `bonus` and adds it to any integer. Print `add_bonus(5)` and `add_bonus(25)` on two lines.",
+      "expectedDisplay": "15\n35",
+      "starterCode": "",
+      "hint": "Use `let add_bonus = |x| ...;` after declaring `bonus`.",
+      "solution": "fn main() {\n    let bonus = 10;\n    let add_bonus = |x| x + bonus;\n    println!(\"{}\", add_bonus(5));\n    println!(\"{}\", add_bonus(25));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "\\|\\s*\\w+\\s*\\|", "regex": true, "message": "Define a closure using `|x| ...` syntax." }
+        ],
+        "expectedStdout": "15\n35",
+        "successMessage": "Closures are lightweight and capture local context effortlessly!"
+      }
+    },
+    {
+      "id": "ch12-2",
+      "shortId": "12.2",
+      "title": "Transforming with .map() & .collect()",
+      "explanation": [
+        "Iterators are **lazy** — `.iter().map(|x| ...)` describes a transformation, and `.collect::<Vec<_>>()` materializes the results into a new vector."
+      ],
+      "syntaxLabel": "map + collect",
+      "syntaxExample": "let doubled: Vec<i32> = nums.iter().map(|x| x * 2).collect();",
+      "task": "Given `vec![1, 2, 3, 4, 5]`, use `.iter().map(...)` and `.collect()` to build a `Vec<i32>` of their squares and debug-print it.",
+      "expectedDisplay": "[1, 4, 9, 16, 25]",
+      "starterCode": "",
+      "hint": "Annotate the target variable with `: Vec<i32>` (or use `.collect::<Vec<_>>()`).",
+      "solution": "fn main() {\n    let nums = vec![1, 2, 3, 4, 5];\n    let squares: Vec<i32> = nums.iter().map(|x| x * x).collect();\n    println!(\"{squares:?}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".map(", "message": "Transform elements with `.map(...)`." },
+          { "pattern": ".collect", "message": "Collect into a vector with `.collect()`." }
+        ],
+        "expectedStdout": "[1, 4, 9, 16, 25]",
+        "successMessage": "Clean functional transformation — and Rust compiles it down to a tight loop!"
+      }
+    },
+    {
+      "id": "ch12-3",
+      "shortId": "12.3",
+      "title": "Selecting with .filter()",
+      "explanation": [
+        "`.filter(|item| bool_expr)` keeps only elements matching your predicate. Remember `.iter()` yields `&T`, so `.filter` passes `&&T` (use `.copied()` or `**x`)."
+      ],
+      "syntaxLabel": "Filtering",
+      "syntaxExample": "let big: Vec<i32> = nums.iter().copied().filter(|&x| x > 10).collect();",
+      "task": "From `vec![3, 8, 11, 14, 19, 20]`, filter only the even numbers into a `Vec<i32>` using `.filter(...)` and debug-print it.",
+      "expectedDisplay": "[8, 14, 20]",
+      "starterCode": "",
+      "hint": "Use `.into_iter()` or `.iter().copied()` before `.filter(...)` to keep references simple.",
+      "solution": "fn main() {\n    let nums = vec![3, 8, 11, 14, 19, 20];\n    let evens: Vec<i32> = nums.into_iter().filter(|x| x % 2 == 0).collect();\n    println!(\"{evens:?}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".filter(", "message": "Use `.filter(...)` to select even numbers." }
+        ],
+        "expectedStdout": "[8, 14, 20]",
+        "successMessage": "No manual `mut` vector or `if` loop needed!"
+      }
+    },
+    {
+      "id": "ch12-4",
+      "shortId": "12.4",
+      "title": "Aggregating with .sum() & .fold()",
+      "explanation": [
+        "Consumers like `.sum()`, `.count()`, and `.fold(init, |acc, x| ...)` reduce an iterator into a single value."
+      ],
+      "syntaxLabel": "fold reduction",
+      "syntaxExample": "let product = [2, 3, 4].iter().fold(1, |acc, &x| acc * x); // 24",
+      "task": "For `1..=5`, compute the sum with `.sum::<i32>()` and the factorial (product) with `.fold(...)`. Print both.",
+      "expectedDisplay": "sum=15, fact=120",
+      "starterCode": "",
+      "hint": "Ranges like `(1..=5)` are already iterators — call `.sum()` and `.fold(1, |acc, x| acc * x)` directly on them!",
+      "solution": "fn main() {\n    let sum: i32 = (1..=5).sum();\n    let fact: i32 = (1..=5).fold(1, |acc, x| acc * x);\n    println!(\"sum={sum}, fact={fact}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".sum(", "message": "Compute the sum with `.sum()`." },
+          { "pattern": ".fold(", "message": "Compute the factorial with `.fold(...)`." }
+        ],
+        "expectedStdout": "sum=15, fact=120",
+        "successMessage": "`.fold()` can express almost any reduction cleanly!"
+      }
+    },
+    {
+      "id": "ch12-5",
+      "shortId": "12.5",
+      "title": "Chaining Iterator Pipelines",
+      "explanation": [
+        "Chain `.filter()`, `.map()`, and `.sum()` together without allocating any intermediate vectors!"
+      ],
+      "syntaxLabel": "Chained pipeline",
+      "syntaxExample": "let total: i32 = (1..=10)\n    .filter(|x| x % 2 == 1)\n    .map(|x| x * 10)\n    .sum();",
+      "task": "Using a single chained iterator pipeline over `1..=10`, keep only multiples of `3`, square each one, and sum them (`3^2 + 6^2 + 9^2 = 126`). Print `126`.",
+      "expectedDisplay": "126",
+      "starterCode": "",
+      "hint": "Chain `.filter(...)`, `.map(...)`, and `.sum()` directly on `(1..=10)`.",
+      "solution": "fn main() {\n    let total: i32 = (1..=10)\n        .filter(|x| x % 3 == 0)\n        .map(|x| x * x)\n        .sum();\n    println!(\"{total}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".filter(", "message": "Filter multiples of 3 with `.filter(...)`." },
+          { "pattern": ".map(", "message": "Square them with `.map(...)`." },
+          { "pattern": ".sum(", "message": "Sum the pipeline with `.sum()`." }
+        ],
+        "expectedStdout": "126",
+        "successMessage": "Zero intermediate allocations, maximum clarity!"
+      }
+    },
+    {
+      "id": "ch12-6",
+      "shortId": "12.6",
+      "title": "Section 12 Capstone: Order Analytics Pipeline",
+      "explanation": [
+        "Combine structs, vectors, `filter`, `map`, and `sum` into a realistic Rust data pipeline!"
+      ],
+      "task": "Define `struct Order { paid: bool, amount: u32 }` and a vector of 4 orders: `(true, 50)`, `(false, 200)`, `(true, 30)`, `(true, 120)`. Using iterator methods, compute the count of paid orders and total paid revenue (with a 10% bonus added, i.e., `amount + amount / 10` per paid order). Print `paid=3, total=220`.",
+      "expectedDisplay": "paid=3, total=220",
+      "starterCode": "",
+      "hint": "Use `.iter().filter(|o| o.paid)` twice: once with `.count()`, and once with `.map(|o| o.amount + o.amount / 10).sum::<u32>()`.",
+      "solution": "struct Order {\n    paid: bool,\n    amount: u32,\n}\n\nfn main() {\n    let orders = vec![\n        Order { paid: true, amount: 50 },\n        Order { paid: false, amount: 200 },\n        Order { paid: true, amount: 30 },\n        Order { paid: true, amount: 120 },\n    ];\n\n    let paid_count = orders.iter().filter(|o| o.paid).count();\n    let total: u32 = orders\n        .iter()\n        .filter(|o| o.paid)\n        .map(|o| o.amount + o.amount / 10)\n        .sum();\n\n    println!(\"paid={paid_count}, total={total}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Order", "regex": true, "message": "Define `struct Order`." },
+          { "pattern": ".filter(", "message": "Filter paid orders with `.filter(...)`." },
+          { "pattern": ".sum(", "message": "Aggregate total with `.sum()`." }
+        ],
+        "expectedStdout": "paid=3, total=220",
+        "successMessage": "Capstone complete! You've gone from `fn main() {}` all the way to idiomatic Rust pipelines!"
+      }
+    }
+  ]
+}

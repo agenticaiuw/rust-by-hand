@@ -1,0 +1,181 @@
+{
+  "number": 20,
+  "title": "Built-In Testing (cargo test)",
+  "description": "Use Rust's built-in unit test runner (#[test], assert_eq!, #[should_panic], and #[cfg(test)]) — zero external test framework needed.",
+  "lessons": [
+    {
+      "id": "ch20-1",
+      "shortId": "20.1",
+      "title": "Your First Unit Test (#[test] & assert_eq!)",
+      "explanation": [
+        "Unlike JS/C++/Python, Rust ships a **first-class test runner built into the compiler**. Mark any function with `#[test]` and assert expected values with `assert_eq!(left, right)`.",
+        "Notice the button now runs in **`cargo test`** mode — no `fn main()` needed!"
+      ],
+      "syntaxLabel": "Basic unit test",
+      "syntaxExample": "fn double(n: i32) -> i32 { n * 2 }\n\n#[test]\nfn test_double() {\n    assert_eq!(double(4), 8);\n}",
+      "task": "Write `fn clamp_max(n: i32, max: i32) -> i32` (returns `max` if `n > max`, else `n`) and a `#[test]` function asserting `clamp_max(15, 10) == 10` and `clamp_max(4, 10) == 4` with `assert_eq!`.",
+      "expectedDisplay": "test result: ok. 1 passed; 0 failed",
+      "mode": "test",
+      "starterCode": "",
+      "hint": "Put `#[test]` directly above your test function and use `assert_eq!` inside it.",
+      "solution": "fn clamp_max(n: i32, max: i32) -> i32 {\n    if n > max { max } else { n }\n}\n\n#[test]\nfn test_clamp_max() {\n    assert_eq!(clamp_max(15, 10), 10);\n    assert_eq!(clamp_max(4, 10), 4);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "#[test]", "message": "Annotate your test function with `#[test]`." },
+          { "pattern": "assert_eq!", "message": "Use `assert_eq!` to verify results." }
+        ],
+        "expectedStdoutContains": [
+          "test result: ok.",
+          "1 passed; 0 failed"
+        ],
+        "successMessage": "Your first real Rust unit test passed!"
+      }
+    },
+    {
+      "id": "ch20-2",
+      "shortId": "20.2",
+      "title": "Testing Multiple Cases with assert! & assert_ne!",
+      "explanation": [
+        "Use `assert!(bool_expr)` for boolean conditions and `assert_ne!(a, b)` to verify two values are NOT equal. Write separate `#[test]` functions so each case reports independently."
+      ],
+      "syntaxLabel": "Multiple test functions",
+      "syntaxExample": "#[test]\nfn test_true() { assert!(is_valid(\"ok\")); }\n\n#[test]\nfn test_not_same() { assert_ne!(1, 2); }",
+      "task": "Write `fn is_palindrome(s: &str) -> bool` (hint: `s.chars().rev().collect::<String>() == s`) and **2 separate `#[test]` functions**: one testing `\"radar\"` (`assert!`), and one testing `\"rust\"` (`assert!(!...)`).",
+      "expectedDisplay": "test result: ok. 2 passed; 0 failed",
+      "mode": "test",
+      "starterCode": "",
+      "hint": "Create two separate `#[test]` functions so the test runner reports `2 passed; 0 failed`.",
+      "solution": "fn is_palindrome(s: &str) -> bool {\n    let rev: String = s.chars().rev().collect();\n    s == rev\n}\n\n#[test]\nfn test_palindrome_true() {\n    assert!(is_palindrome(\"radar\"));\n}\n\n#[test]\nfn test_palindrome_false() {\n    assert!(!is_palindrome(\"rust\"));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "assert!", "message": "Use `assert!` in your tests." }
+        ],
+        "expectedStdoutContains": [
+          "test result: ok.",
+          "2 passed; 0 failed"
+        ],
+        "successMessage": "Both tests ran in parallel and passed!"
+      }
+    },
+    {
+      "id": "ch20-3",
+      "shortId": "20.3",
+      "title": "Testing Expected Panics (#[should_panic])",
+      "explanation": [
+        "Verify that defensive guards actually panic on invalid input using `#[should_panic(expected = \"...\")]`."
+      ],
+      "syntaxLabel": "Expected panic test",
+      "syntaxExample": "#[test]\n#[should_panic(expected = \"empty\")]\nfn test_empty_panics() {\n    require_nonempty(\"\");\n}",
+      "task": "Write `fn percent(val: u32) -> u32` that calls `panic!(\"percent over 100\")` if `val > 100` (otherwise returns `val`). Write 2 tests: one normal `assert_eq!(percent(80), 80)`, and one `#[should_panic(expected = \"over 100\")]` calling `percent(120)`.",
+      "expectedDisplay": "test result: ok. 2 passed; 0 failed",
+      "mode": "test",
+      "starterCode": "",
+      "hint": "Stack both `#[test]` and `#[should_panic(expected = \"over 100\")]` above the second test function.",
+      "solution": "fn percent(val: u32) -> u32 {\n    if val > 100 {\n        panic!(\"percent over 100\");\n    }\n    val\n}\n\n#[test]\nfn test_valid_percent() {\n    assert_eq!(percent(80), 80);\n}\n\n#[test]\n#[should_panic(expected = \"over 100\")]\nfn test_invalid_percent() {\n    percent(120);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "#[should_panic", "message": "Use `#[should_panic(...)]` on your panic test." }
+        ],
+        "expectedStdoutContains": [
+          "test result: ok.",
+          "2 passed; 0 failed"
+        ],
+        "successMessage": "`#[should_panic(expected = ...)]` makes sure it panicked for the exact right reason!"
+      }
+    },
+    {
+      "id": "ch20-4",
+      "shortId": "20.4",
+      "title": "Result-Returning Tests (Using ? in Tests)",
+      "explanation": [
+        "Tests can return `Result<(), String>` (or any `Result<(), E>`) so you can use `?` directly inside your test body instead of `.unwrap()`!"
+      ],
+      "syntaxLabel": "Test returning Result",
+      "syntaxExample": "#[test]\nfn test_parse() -> Result<(), std::num::ParseIntError> {\n    let n: i32 = \"42\".parse()?;\n    assert_eq!(n, 42);\n    Ok(())\n}",
+      "task": "Write a `#[test]` function returning `Result<(), std::num::ParseIntError>` that parses `\"100\"` and `\"23\"` using `?`, asserts their sum is `123`, and returns `Ok(())`.",
+      "expectedDisplay": "test result: ok. 1 passed; 0 failed",
+      "mode": "test",
+      "starterCode": "",
+      "hint": "End the test function with `Ok(())` (no semicolon).",
+      "solution": "#[test]\nfn test_parse_sum() -> Result<(), std::num::ParseIntError> {\n    let a: i32 = \"100\".parse()?;\n    let b: i32 = \"23\".parse()?;\n    assert_eq!(a + b, 123);\n    Ok(())\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "->\\s*Result<\\(\\),", "regex": true, "message": "Return `Result<(), ...>` from your test function." },
+          { "pattern": "?", "message": "Use `?` inside the test." }
+        ],
+        "expectedStdoutContains": [
+          "test result: ok.",
+          "1 passed; 0 failed"
+        ],
+        "successMessage": "Clean `?` ergonomics inside tests too!"
+      }
+    },
+    {
+      "id": "ch20-5",
+      "shortId": "20.5",
+      "title": "Standard Pattern: #[cfg(test)] mod tests",
+      "explanation": [
+        "In production Rust files, unit tests live at the bottom of the same file inside `#[cfg(test)] mod tests { use super::*; ... }`.",
+        "`#[cfg(test)]` ensures test code is **completely stripped from production binaries** — zero bloat — while still allowing tests to call private functions!"
+      ],
+      "syntaxLabel": "Idiomatic test module",
+      "syntaxExample": "fn private_helper(x: i32) -> i32 { x + 1 }\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn checks_helper() { assert_eq!(private_helper(2), 3); }\n}",
+      "task": "Define a **private** `fn discount(price: u32, pct: u32) -> u32` (`price - price * pct / 100`) and a `#[cfg(test)] mod tests` block using `use super::*;` with 2 unit tests verifying `discount(200, 10) == 180` and `discount(100, 0) == 100`.",
+      "expectedDisplay": "test result: ok. 2 passed; 0 failed",
+      "mode": "test",
+      "starterCode": "",
+      "hint": "Wrap your tests in `#[cfg(test)] mod tests { use super::*; ... }`.",
+      "solution": "fn discount(price: u32, pct: u32) -> u32 {\n    price - price * pct / 100\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn ten_percent_off() {\n        assert_eq!(discount(200, 10), 180);\n    }\n\n    #[test]\n    fn zero_percent_off() {\n        assert_eq!(discount(100, 0), 100);\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "#[cfg(test)]", "message": "Gate your test module with `#[cfg(test)]`." },
+          { "pattern": "use super::*;", "message": "Import parent items with `use super::*;`." }
+        ],
+        "expectedStdoutContains": [
+          "test result: ok.",
+          "2 passed; 0 failed"
+        ],
+        "successMessage": "That exact `#[cfg(test)] mod tests` layout appears in almost every real Rust file!"
+      }
+    },
+    {
+      "id": "ch20-6",
+      "shortId": "20.6",
+      "title": "Section 20 Challenge: Multi-File Tested Validator",
+      "explanation": [
+        "Combine multi-file modules (`src/main.rs` + `src/validator.rs`) with `#[cfg(test)] mod tests` living right beside the module it tests!"
+      ],
+      "task": "In `src/validator.rs`, write `pub fn valid_username(name: &str) -> bool` returning `true` only if length is `3..=16` AND all chars satisfy `c.is_ascii_alphanumeric() || c == '_'`. Add `#[cfg(test)] mod tests` inside `src/validator.rs` with **3 tests** (valid name, too short, invalid char like space/symbol).",
+      "expectedDisplay": "test result: ok. 3 passed; 0 failed",
+      "mode": "test",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod validator;\n\nfn main() {\n    println!(\"{}\", validator::valid_username(\"ferris_01\"));\n}\n"
+        },
+        {
+          "name": "src/validator.rs",
+          "starterCode": "// Implement pub fn valid_username(name: &str) -> bool and #[cfg(test)] mod tests with 3 tests\n"
+        }
+      ],
+      "hint": "Check `(3..=16).contains(&name.len()) && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')`.",
+      "solution": {
+        "src/main.rs": "mod validator;\n\nfn main() {\n    println!(\"{}\", validator::valid_username(\"ferris_01\"));\n}",
+        "src/validator.rs": "pub fn valid_username(name: &str) -> bool {\n    (3..=16).contains(&name.len())\n        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn accepts_valid() {\n        assert!(valid_username(\"ferris_01\"));\n    }\n\n    #[test]\n    fn rejects_short() {\n        assert!(!valid_username(\"ab\"));\n    }\n\n    #[test]\n    fn rejects_symbols() {\n        assert!(!valid_username(\"bad user!\"));\n    }\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/validator.rs": [
+            { "pattern": "pub\\s+fn\\s+valid_username", "regex": true, "message": "Define `pub fn valid_username` in `src/validator.rs`." },
+            { "pattern": "#[cfg(test)]", "message": "Put `#[cfg(test)] mod tests` inside `src/validator.rs`." }
+          ]
+        },
+        "expectedStdoutContains": [
+          "test result: ok.",
+          "3 passed; 0 failed"
+        ],
+        "successMessage": "Section 20 complete! Real multi-file unit testing with zero extra dependencies."
+      }
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "number": 5,
+  "title": "Functions & Expressions",
+  "description": "Break your code into reusable functions, pass typed parameters, and master Rust's expression-based returns.",
+  "lessons": [
+    {
+      "id": "ch5-1",
+      "shortId": "5.1",
+      "title": "Defining & Calling a Function",
+      "explanation": [
+        "Define functions with `fn name() { ... }` in `snake_case`. Helper functions can appear either above or below `main`."
+      ],
+      "syntaxLabel": "Helper function",
+      "syntaxExample": "fn ping() {\n    println!(\"pong\");\n}",
+      "task": "Define a function `banner` that prints `=== RUST ===`, and call it twice from `main`.",
+      "expectedDisplay": "=== RUST ===\n=== RUST ===",
+      "starterCode": "",
+      "hint": "Define `fn banner()` outside `main`, then invoke it twice inside `main`.",
+      "solution": "fn banner() {\n    println!(\"=== RUST ===\");\n}\n\nfn main() {\n    banner();\n    banner();\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+banner\\s*\\(\\s*\\)", "regex": true, "message": "Define a function `fn banner()`." }
+        ],
+        "expectedStdout": "=== RUST ===\n=== RUST ===",
+        "successMessage": "Nice! Your first custom Rust function."
+      }
+    },
+    {
+      "id": "ch5-2",
+      "shortId": "5.2",
+      "title": "Typed Function Parameters",
+      "explanation": [
+        "Every function parameter **must** have an explicit type annotation."
+      ],
+      "syntaxLabel": "Parameters",
+      "syntaxExample": "fn repeat_label(tag: &str, count: u32) {\n    println!(\"{tag} x{count}\");\n}",
+      "task": "Write `greet` taking a `&str` name and printing `Hello, <name>!`. Call it with `\"Ada\"` and `\"Linus\"`.",
+      "expectedDisplay": "Hello, Ada!\nHello, Linus!",
+      "starterCode": "",
+      "hint": "Parameter syntax is `name: &str`.",
+      "solution": "fn greet(name: &str) {\n    println!(\"Hello, {name}!\");\n}\n\nfn main() {\n    greet(\"Ada\");\n    greet(\"Linus\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+greet\\s*\\(\\s*\\w+\\s*:\\s*&str\\s*\\)", "regex": true, "message": "Define `fn greet(name: &str)`." }
+        ],
+        "expectedStdout": "Hello, Ada!\nHello, Linus!",
+        "successMessage": "Explicit parameter types make Rust codebases so much easier to read."
+      }
+    },
+    {
+      "id": "ch5-3",
+      "shortId": "5.3",
+      "title": "Returning Values (-> Type)",
+      "explanation": [
+        "Declare a return type with `-> Type`. The final expression in a block (with **no semicolon**) is automatically returned."
+      ],
+      "syntaxLabel": "Return value",
+      "syntaxExample": "fn double(x: i32) -> i32 {\n    x * 2\n}",
+      "task": "Write `add` taking two `i32` parameters and returning their `i32` sum. Call `add(8, 9)` in `main` and print `Sum: 17`.",
+      "expectedDisplay": "Sum: 17",
+      "starterCode": "",
+      "hint": "Leave off the `;` on the expression you want to return.",
+      "solution": "fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\nfn main() {\n    let sum = add(8, 9);\n    println!(\"Sum: {sum}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+add\\s*\\(.*\\)\\s*->\\s*i32", "regex": true, "message": "Define `fn add(a: i32, b: i32) -> i32`." }
+        ],
+        "expectedStdout": "Sum: 17",
+        "successMessage": "Idiomatic Rust! Expression-based returns feel awesome once you get used to them."
+      }
+    },
+    {
+      "id": "ch5-4",
+      "shortId": "5.4",
+      "title": "The Semicolon Gotcha",
+      "explanation": [
+        "Adding a `;` turns an **expression** (produces a value) into a **statement** (produces `()`, the empty unit type)."
+      ],
+      "syntaxLabel": "Expression vs statement",
+      "syntaxExample": "x + 1   // returns i32\nx + 1;  // returns ()",
+      "task": "Run the starter code, read the compiler error, and fix `triple` so `triple(7)` prints `21`.",
+      "expectedDisplay": "21",
+      "starterCode": "fn triple(x: i32) -> i32 {\n    x * 3;\n}\n\nfn main() {\n    println!(\"{}\", triple(7));\n}\n",
+      "hint": "Check the `help:` line from `rustc` about a semicolon.",
+      "solution": "fn triple(x: i32) -> i32 {\n    x * 3\n}\n\nfn main() {\n    println!(\"{}\", triple(7));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+triple", "regex": true, "message": "Keep the `triple` function." }
+        ],
+        "expectedStdout": "21",
+        "successMessage": "Now you'll recognize that `mismatched types: expected i32, found ()` error in half a second!"
+      }
+    },
+    {
+      "id": "ch5-5",
+      "shortId": "5.5",
+      "title": "Expressions Inside Functions",
+      "explanation": [
+        "Because `if`/`else` is an expression, an entire `if`/`else` block can be the implicit return value of a function."
+      ],
+      "syntaxLabel": "Conditional return",
+      "syntaxExample": "fn clamp_zero(n: i32) -> i32 {\n    if n < 0 { 0 } else { n }\n}",
+      "task": "Write `max_of(a: i32, b: i32) -> i32` returning the larger of the two numbers. Print the results of `max_of(12, 5)` and `max_of(3, 9)` on two lines.",
+      "expectedDisplay": "12\n9",
+      "starterCode": "",
+      "hint": "An `if`/`else` expression at the end of the function needs no `return` keyword or trailing semicolon.",
+      "solution": "fn max_of(a: i32, b: i32) -> i32 {\n    if a > b { a } else { b }\n}\n\nfn main() {\n    println!(\"{}\", max_of(12, 5));\n    println!(\"{}\", max_of(3, 9));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+max_of\\s*\\(.*\\)\\s*->\\s*i32", "regex": true, "message": "Define `fn max_of(a: i32, b: i32) -> i32`." }
+        ],
+        "expectedStdout": "12\n9",
+        "successMessage": "Look how concise `if a > b { a } else { b }` is as a function body!"
+      }
+    },
+    {
+      "id": "ch5-6",
+      "shortId": "5.6",
+      "title": "Section 5 Mini-Challenge: square & is_even",
+      "explanation": [
+        "Combine helper functions, return types, and a range loop."
+      ],
+      "task": "Write two functions: `square(n: i32) -> i32` and `is_even(n: i32) -> bool`. Loop `1..=4` in `main` and print the exact table below.",
+      "expectedDisplay": "1^2 = 1 (even: false)\n2^2 = 4 (even: true)\n3^2 = 9 (even: false)\n4^2 = 16 (even: true)",
+      "starterCode": "",
+      "hint": "Inside the loop, call both helper functions as arguments to `println!`.",
+      "solution": "fn square(n: i32) -> i32 {\n    n * n\n}\n\nfn is_even(n: i32) -> bool {\n    n % 2 == 0\n}\n\nfn main() {\n    for n in 1..=4 {\n        println!(\"{n}^2 = {} (even: {})\", square(n), is_even(n));\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+square\\s*\\(", "regex": true, "message": "Define `fn square(n: i32) -> i32`." },
+          { "pattern": "fn\\s+is_even\\s*\\(", "regex": true, "message": "Define `fn is_even(n: i32) -> bool`." }
+        ],
+        "expectedStdout": "1^2 = 1 (even: false)\n2^2 = 4 (even: true)\n3^2 = 9 (even: false)\n4^2 = 16 (even: true)",
+        "successMessage": "Section 5 complete! Next up: Ownership & Borrowing!"
+      }
+    }
+  ]
+}

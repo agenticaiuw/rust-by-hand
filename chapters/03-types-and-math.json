@@ -1,0 +1,275 @@
+{
+  "number": 3,
+  "title": "Basic Types & Math",
+  "description": "Work with integers, floats, booleans, characters, tuples, and arrays — and learn how strict Rust is about mixing types.",
+  "lessons": [
+    {
+      "id": "ch3-1",
+      "shortId": "3.1",
+      "title": "Integers & Math Operators",
+      "explanation": [
+        "Rust supports `+`, `-`, `*`, `/` (integer division truncates the decimal), and `%` (remainder). Whole numbers default to `i32`."
+      ],
+      "syntaxLabel": "Division & remainder",
+      "syntaxExample": "let q = 17 / 5; // 3\nlet r = 17 % 5; // 2",
+      "task": "Store `23` in `total` and `4` in `group`. Compute the number of full groups and the leftover, then print the result.",
+      "expectedDisplay": "5 groups, 3 leftover",
+      "starterCode": "",
+      "hint": "Use `/` for whole groups and `%` for the remainder.",
+      "solution": "fn main() {\n    let total = 23;\n    let group = 4;\n    let groups = total / group;\n    let leftover = total % group;\n    println!(\"{groups} groups, {leftover} leftover\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "/",
+            "message": "Use `/` for integer division."
+          },
+          {
+            "pattern": "%",
+            "message": "Use `%` for remainder."
+          }
+        ],
+        "expectedStdout": "5 groups, 3 leftover",
+        "successMessage": "Clean math! Remember: integer division in Rust always truncates toward zero.",
+        "variants": [
+          {
+            "label": "With `total = 10`, prints `2 groups, 2 leftover`",
+            "find": "(let\\s+total\\s*(?::[^=]+)?=\\s*)23\\b",
+            "value": "10",
+            "expectedStdout": "2 groups, 2 leftover",
+            "missing": "Keep `let total = 23;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch3-2",
+      "shortId": "3.2",
+      "title": "Explicit Type Annotations",
+      "explanation": [
+        "Write an explicit type after a colon `:` whenever you want a specific size or signedness:"
+      ],
+      "bullets": [
+        "`i32`, `i64` — signed integers (negative or positive)",
+        "`u32`, `u64` — unsigned integers (zero or positive only)",
+        "`usize` — pointer-sized unsigned integer (lengths & indexes)"
+      ],
+      "syntaxLabel": "Type annotations",
+      "syntaxExample": "let temp: i32 = -12;\nlet age: u8 = 25;",
+      "task": "Declare a signed `i32` variable `offset` (`-8`) and an unsigned `u32` variable `steps` (`20`), both with explicit type annotations, and print them.",
+      "expectedDisplay": "offset=-8, steps=20",
+      "starterCode": "",
+      "hint": "Put `: i32` and `: u32` directly after each variable name.",
+      "solution": "fn main() {\n    let offset: i32 = -8;\n    let steps: u32 = 20;\n    println!(\"offset={offset}, steps={steps}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": ":\\s*i32",
+            "regex": true,
+            "message": "Annotate `offset` with `: i32`."
+          },
+          {
+            "pattern": ":\\s*u32",
+            "regex": true,
+            "message": "Annotate `steps` with `: u32`."
+          }
+        ],
+        "expectedStdout": "offset=-8, steps=20",
+        "successMessage": "Great! Explicit types make your intent crystal clear to both humans and rustc."
+      }
+    },
+    {
+      "id": "ch3-3",
+      "shortId": "3.3",
+      "title": "Floats & Explicit Casting (as f64)",
+      "explanation": [
+        "Decimal numbers default to `f64`. Rust **never** mixes integers and floats implicitly — convert integers explicitly with `as f64`.",
+        "Format decimals to 2 digits using `{val:.2}`."
+      ],
+      "syntaxLabel": "Casting & precision",
+      "syntaxExample": "let rate = 4.5;\nlet hours = 2;\nlet pay = rate * (hours as f64);\nprintln!(\"Pay: {pay:.2}\");",
+      "task": "Set `price` to `12.50` and `qty` to `3` (an integer). Multiply them using an explicit `as f64` cast and print the total to 2 decimal places.",
+      "expectedDisplay": "Total: 37.50",
+      "starterCode": "",
+      "hint": "Cast the integer quantity with `as f64` before multiplying, then use `:.2` in `println!`.",
+      "solution": "fn main() {\n    let price = 12.50;\n    let qty = 3;\n    let total = price * (qty as f64);\n    println!(\"Total: {total:.2}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "as f64",
+            "message": "Practice explicit casting with `as f64`."
+          },
+          {
+            "pattern": ":.2",
+            "message": "Format to 2 decimal places using `:.2`."
+          }
+        ],
+        "expectedStdout": "Total: 37.50",
+        "successMessage": "No sneaky type bugs here! Rust always makes conversions explicit.",
+        "variants": [
+          {
+            "label": "With `qty = 4`, prints `Total: 50.00`",
+            "find": "(let\\s+qty\\s*(?::[^=]+)?=\\s*)3\\b",
+            "value": "4",
+            "expectedStdout": "Total: 50.00",
+            "missing": "Keep `let qty = 3;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch3-4",
+      "shortId": "3.4",
+      "title": "Booleans & Comparisons",
+      "explanation": [
+        "`bool` values are `true` or `false`. Comparisons (`==`, `!=`, `<`, `>`, `<=`, `>=`) produce a `bool`, and `&&`, `||`, `!` combine them."
+      ],
+      "syntaxLabel": "Boolean expressions",
+      "syntaxExample": "let age = 20;\nlet is_adult: bool = age >= 18;",
+      "task": "Given `battery = 15`, compute two booleans: whether it's below `20` (`low`) and whether it equals `0` (`empty`). Print both.",
+      "expectedDisplay": "low=true, empty=false",
+      "starterCode": "",
+      "hint": "Use `<` for `low` and `==` for `empty`.",
+      "solution": "fn main() {\n    let battery = 15;\n    let is_low = battery < 20;\n    let is_empty = battery == 0;\n    println!(\"low={is_low}, empty={is_empty}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "<",
+            "message": "Use `<` to compute `is_low`."
+          },
+          {
+            "pattern": "==",
+            "message": "Use `==` to compute `is_empty`."
+          }
+        ],
+        "expectedStdout": "low=true, empty=false",
+        "successMessage": "Boom! Booleans ready for control flow in Section 4.",
+        "variants": [
+          {
+            "label": "With `battery = 0`, prints `low=true, empty=true`",
+            "find": "(let\\s+battery\\s*(?::[^=]+)?=\\s*)15\\b",
+            "value": "0",
+            "expectedStdout": "low=true, empty=true",
+            "missing": "Keep `let battery = 15;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch3-5",
+      "shortId": "3.5",
+      "title": "Characters (char) vs Text (&str)",
+      "explanation": [
+        "Single quotes `'a'` create a single Unicode `char` (even emoji like `'🦀'`). Double quotes `\"hello\"` create a string slice (`&str`)."
+      ],
+      "syntaxLabel": "char vs &str",
+      "syntaxExample": "let grade: char = 'A';\nlet title: &str = \"Physics\";",
+      "task": "Store the single character `'R'` and the text `\"Rust\"` in two variables, then print `R is for Rust`.",
+      "expectedDisplay": "R is for Rust",
+      "starterCode": "",
+      "hint": "Single quotes for `char`, double quotes for `&str`.",
+      "solution": "fn main() {\n    let initial: char = 'R';\n    let word: &str = \"Rust\";\n    println!(\"{initial} is for {word}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "'R'",
+            "message": "Use single quotes `'R'` for the `char`."
+          },
+          {
+            "pattern": "\"Rust\"",
+            "message": "Use double quotes `\"Rust\"` for the `&str`."
+          }
+        ],
+        "expectedStdout": "R is for Rust",
+        "successMessage": "Single quotes = `char`, double quotes = `&str`. Easy to remember!"
+      }
+    },
+    {
+      "id": "ch3-6",
+      "shortId": "3.6",
+      "title": "Tuples & Destructuring",
+      "explanation": [
+        "A **tuple** bundles a fixed number of values of mixed types inside `(...)`. Access elements with `.0`, `.1`, or **destructure** them with `let (a, b) = tuple;`."
+      ],
+      "syntaxLabel": "Tuple destructuring",
+      "syntaxExample": "let point = (10, 20);\nlet (x, y) = point;",
+      "task": "Put `\"Sam\"`, `99`, and `true` into a 3-element tuple, destructure it into three variables, and print the line below.",
+      "expectedDisplay": "Sam has 99 pts (active: true)",
+      "starterCode": "",
+      "hint": "Destructure with `let (a, b, c) = tuple_name;`.",
+      "solution": "fn main() {\n    let user = (\"Sam\", 99, true);\n    let (name, points, active) = user;\n    println!(\"{name} has {points} pts (active: {active})\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\(.*,.*,.*\\)",
+            "regex": true,
+            "message": "Create a 3-element tuple."
+          },
+          {
+            "pattern": "let\\s*\\(",
+            "regex": true,
+            "message": "Destructure the tuple with `let (...) = ...`."
+          }
+        ],
+        "expectedStdout": "Sam has 99 pts (active: true)",
+        "successMessage": "Tuples and destructuring are super handy for returning multiple values!"
+      }
+    },
+    {
+      "id": "ch3-7",
+      "shortId": "3.7",
+      "title": "Fixed-Size Arrays",
+      "explanation": [
+        "An **array** holds a fixed number of same-type elements in `[...]`. Indexes start at `0`, and `.len()` returns the count."
+      ],
+      "syntaxLabel": "Arrays",
+      "syntaxExample": "let scores = [10, 20, 30];\nprintln!(\"{} items, first={}\", scores.len(), scores[0]);",
+      "task": "Create an array containing `5, 15, 25, 35`. Print its first element, last element, and length using indexing and `.len()`.",
+      "expectedDisplay": "first=5, last=35, len=4",
+      "starterCode": "",
+      "hint": "In a 4-element array, the last element is at index `3`.",
+      "solution": "fn main() {\n    let nums = [5, 15, 25, 35];\n    println!(\"first={}, last={}, len={}\", nums[0], nums[3], nums.len());\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "[5, 15, 25, 35]",
+            "message": "Define the array `[5, 15, 25, 35]`."
+          },
+          {
+            "pattern": ".len()",
+            "message": "Use `.len()` to get the array length."
+          }
+        ],
+        "expectedStdout": "first=5, last=35, len=4",
+        "successMessage": "Arrays unlocked! Rust bounds-checks every index at runtime."
+      }
+    },
+    {
+      "id": "ch3-8",
+      "shortId": "3.8",
+      "title": "Section 3 Mini-Challenge: Temp Converter",
+      "explanation": [
+        "Formula: `F = C * 9 / 5 + 32` (use floating-point literals!)."
+      ],
+      "task": "Convert `25.0` Celsius to Fahrenheit and print both values formatted to 1 decimal place.",
+      "expectedDisplay": "25.0C = 77.0F",
+      "starterCode": "",
+      "hint": "Remember Rust won't mix floats and integers — write `9.0 / 5.0` (or `1.8`) and `32.0`, and format with `:.1`.",
+      "solution": "fn main() {\n    let celsius: f64 = 25.0;\n    let fahrenheit = celsius * 9.0 / 5.0 + 32.0;\n    println!(\"{celsius:.1}C = {fahrenheit:.1}F\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "(9\\.0|1\\.8)",
+            "regex": true,
+            "message": "Use floating-point math (`9.0 / 5.0` or `1.8`)."
+          },
+          {
+            "pattern": ":.1",
+            "message": "Format with 1 decimal place using `:.1`."
+          }
+        ],
+        "expectedStdout": "25.0C = 77.0F",
+        "successMessage": "Section 3 complete! You're flying through Rust's type system."
+      }
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "number": 10,
+  "title": "Error Handling: Result & ?",
+  "description": "Handle failures explicitly without exceptions using Result<T, E>, parsing, unwrap_or, and the ? operator.",
+  "lessons": [
+    {
+      "id": "ch10-1",
+      "shortId": "10.1",
+      "title": "Returning Result<T, E>",
+      "explanation": [
+        "Rust has no try/catch exceptions. Operations that can fail return `Result<T, E>`, an enum with two variants:"
+      ],
+      "bullets": [
+        "`Ok(value)` — succeeded with type `T`",
+        "`Err(error)` — failed with error type `E`"
+      ],
+      "syntaxLabel": "Result function",
+      "syntaxExample": "fn check_positive(n: i32) -> Result<i32, String> {\n    if n > 0 { Ok(n) } else { Err(String::from(\"must be > 0\")) }\n}",
+      "task": "Write `parse_age(n: i32) -> Result<i32, &str>` returning `Err(\"negative age\")` if `n < 0`, otherwise `Ok(n)`. Match on `parse_age(21)` and `parse_age(-3)` to print the two lines below.",
+      "expectedDisplay": "Valid age: 21\nError: negative age",
+      "starterCode": "",
+      "hint": "Match both `Ok(age)` and `Err(msg)` in `main` (or a small helper).",
+      "solution": "fn parse_age(n: i32) -> Result<i32, &'static str> {\n    if n < 0 {\n        Err(\"negative age\")\n    } else {\n        Ok(n)\n    }\n}\n\nfn main() {\n    for input in [21, -3] {\n        match parse_age(input) {\n            Ok(age) => println!(\"Valid age: {age}\"),\n            Err(msg) => println!(\"Error: {msg}\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Result<", "message": "Return a `Result<...>`." },
+          { "pattern": "Ok(", "message": "Return `Ok(...)` on success." },
+          { "pattern": "Err(", "message": "Return `Err(...)` on failure." }
+        ],
+        "expectedStdout": "Valid age: 21\nError: negative age",
+        "successMessage": "Explicit errors mean no surprise crashes at runtime!"
+      }
+    },
+    {
+      "id": "ch10-2",
+      "shortId": "10.2",
+      "title": "Parsing Text with .parse()",
+      "explanation": [
+        "Converting a string to a number can fail, so `.parse::<i32>()` returns a `Result<i32, ParseIntError>`."
+      ],
+      "syntaxLabel": "Turbofish parse",
+      "syntaxExample": "match \"42\".parse::<i32>() {\n    Ok(n) => println!(\"Number: {n}\"),\n    Err(_) => println!(\"Not a number\"),\n}",
+      "task": "Try parsing `\"128\"` and `\"abc\"` into `i32` using `.parse()`. Print `Parsed: 128` for valid input and `Invalid: abc` when parsing fails.",
+      "expectedDisplay": "Parsed: 128\nInvalid: abc",
+      "starterCode": "",
+      "hint": "Loop over `[\"128\", \"abc\"]` and match `raw.parse::<i32>()`.",
+      "solution": "fn main() {\n    for raw in [\"128\", \"abc\"] {\n        match raw.parse::<i32>() {\n            Ok(n) => println!(\"Parsed: {n}\"),\n            Err(_) => println!(\"Invalid: {raw}\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".parse", "message": "Use `.parse()` to convert strings to `i32`." }
+        ],
+        "expectedStdout": "Parsed: 128\nInvalid: abc",
+        "successMessage": "Notice how Rust forced you to handle `\"abc\"` gracefully!"
+      }
+    },
+    {
+      "id": "ch10-3",
+      "shortId": "10.3",
+      "title": "Safe Defaults with .unwrap_or()",
+      "explanation": [
+        "When you have a sensible fallback value, `.unwrap_or(default)` extracts the `Ok` (or `Some`) value or falls back to `default` — without panicking."
+      ],
+      "syntaxLabel": "Fallback default",
+      "syntaxExample": "let port = \"bad\".parse::<u16>().unwrap_or(8080);",
+      "task": "Parse `\"9000\"` and `\"oops\"` into `u16`, falling back to `3000` on failure with `.unwrap_or(...)`. Print both ports.",
+      "expectedDisplay": "p1=9000, p2=3000",
+      "starterCode": "",
+      "hint": "Chain `.parse::<u16>().unwrap_or(3000)` on each string.",
+      "solution": "fn main() {\n    let p1 = \"9000\".parse::<u16>().unwrap_or(3000);\n    let p2 = \"oops\".parse::<u16>().unwrap_or(3000);\n    println!(\"p1={p1}, p2={p2}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".unwrap_or(", "message": "Use `.unwrap_or(...)` for the fallback." }
+        ],
+        "expectedStdout": "p1=9000, p2=3000",
+        "successMessage": "Prefer `.unwrap_or(...)` over `.unwrap()` in real code — zero panics!"
+      }
+    },
+    {
+      "id": "ch10-4",
+      "shortId": "10.4",
+      "title": "Propagating Errors with ?",
+      "explanation": [
+        "Inside a function that returns `Result`, putting `?` after a `Result` either unwraps the `Ok(v)` value OR immediately returns the `Err(e)` to the caller."
+      ],
+      "syntaxLabel": "The ? operator",
+      "syntaxExample": "fn double_str(s: &str) -> Result<i32, std::num::ParseIntError> {\n    let n: i32 = s.parse()?;\n    Ok(n * 2)\n}",
+      "task": "Write `add_strings(a: &str, b: &str) -> Result<i32, std::num::ParseIntError>` that parses both strings using `?` and returns `Ok(x + y)`. Test `(\"10\", \"25\")` and `(\"10\", \"no\")` in `main`.",
+      "expectedDisplay": "Sum: 35\nParse failed",
+      "starterCode": "",
+      "hint": "Parse `a` and `b` with `a.parse::<i32>()?` and `b.parse::<i32>()?`, then wrap the sum in `Ok(...)`.",
+      "solution": "fn add_strings(a: &str, b: &str) -> Result<i32, std::num::ParseIntError> {\n    let x: i32 = a.parse()?;\n    let y: i32 = b.parse()?;\n    Ok(x + y)\n}\n\nfn main() {\n    for (a, b) in [(\"10\", \"25\"), (\"10\", \"no\")] {\n        match add_strings(a, b) {\n            Ok(sum) => println!(\"Sum: {sum}\"),\n            Err(_) => println!(\"Parse failed\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "?", "message": "Use the `?` operator to propagate parse errors." },
+          { "pattern": "fn\\s+add_strings", "regex": true, "message": "Define `fn add_strings`." }
+        ],
+        "expectedStdout": "Sum: 35\nParse failed",
+        "successMessage": "`?` eliminates nested `match` boilerplate while keeping error handling 100% explicit!"
+      }
+    },
+    {
+      "id": "ch10-5",
+      "shortId": "10.5",
+      "title": "Custom Error Messages with .map_err()",
+      "explanation": [
+        "When a function has multiple failure modes, `.map_err(|_| \"message\")` converts any error type into your own readable error type (like `String` or `&str`) so `?` works cleanly."
+      ],
+      "syntaxLabel": "Converting errors with map_err",
+      "syntaxExample": "fn parse_port(s: &str) -> Result<u16, String> {\n    let p: u16 = s.parse().map_err(|_| String::from(\"bad number\"))?;\n    if p == 0 { return Err(String::from(\"port cannot be 0\")); }\n    Ok(p)\n}",
+      "task": "Write `parse_percent(s: &str) -> Result<u32, &'static str>` that parses a `u32` (error `\"not a number\"`) and rejects values `> 100` (error `\"out of range\"`). Test `\"85\"`, `\"150\"`, and `\"hi\"`.",
+      "expectedDisplay": "85%\nErr: out of range\nErr: not a number",
+      "starterCode": "",
+      "hint": "Use `.parse().map_err(|_| \"not a number\")?`, then check if the value exceeds `100`.",
+      "solution": "fn parse_percent(s: &str) -> Result<u32, &'static str> {\n    let n: u32 = s.parse().map_err(|_| \"not a number\")?;\n    if n > 100 {\n        return Err(\"out of range\");\n    }\n    Ok(n)\n}\n\nfn main() {\n    for raw in [\"85\", \"150\", \"hi\"] {\n        match parse_percent(raw) {\n            Ok(p) => println!(\"{p}%\"),\n            Err(e) => println!(\"Err: {e}\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "map_err", "message": "Convert the parse error using `.map_err(...)`." },
+          { "pattern": "?", "message": "Propagate the mapped error with `?`." }
+        ],
+        "expectedStdout": "85%\nErr: out of range\nErr: not a number",
+        "successMessage": "Clean, composable error handling!"
+      }
+    },
+    {
+      "id": "ch10-6",
+      "shortId": "10.6",
+      "title": "Section 10 Mini-Challenge: Key=Value Parser",
+      "explanation": [
+        "Combine `.split_once('=')`, `.ok_or(...)` (which turns `Option` into `Result`!), `.map_err(...)`, and `?`."
+      ],
+      "task": "Write `parse_setting(line: &str) -> Result<(&str, i32), &'static str>` that splits on `'='` (error `\"missing =\"`) and parses the right side as `i32` (error `\"bad int\"`). Test `\"retries=3\"`, `\"broken\"`, and `\"retries=x\"`.",
+      "expectedDisplay": "retries -> 3\nErr: missing =\nErr: bad int",
+      "starterCode": "",
+      "hint": "`line.split_once('=').ok_or(\"missing =\")?` gives you `(key, val_str)` directly!",
+      "solution": "fn parse_setting(line: &str) -> Result<(&str, i32), &'static str> {\n    let (k, v) = line.split_once('=').ok_or(\"missing =\")?;\n    let num: i32 = v.parse().map_err(|_| \"bad int\")?;\n    Ok((k, num))\n}\n\nfn main() {\n    for line in [\"retries=3\", \"broken\", \"retries=x\"] {\n        match parse_setting(line) {\n            Ok((k, v)) => println!(\"{k} -> {v}\"),\n            Err(e) => println!(\"Err: {e}\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "split_once", "message": "Use `.split_once('=')`." },
+          { "pattern": "?", "message": "Propagate errors using `?`." }
+        ],
+        "expectedStdout": "retries -> 3\nErr: missing =\nErr: bad int",
+        "successMessage": "Section 10 complete! That's real-world idiomatic Rust error handling."
+      }
+    }
+  ]
+}

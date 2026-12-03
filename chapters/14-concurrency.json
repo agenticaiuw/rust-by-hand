@@ -1,0 +1,148 @@
+{
+  "number": 14,
+  "title": "Fearless Concurrency",
+  "description": "Discover why systems engineers love Rust for multi-threading: ownership turns data races into compile-time errors.",
+  "lessons": [
+    {
+      "id": "ch14-1",
+      "shortId": "14.1",
+      "title": "Spawning OS Threads & .join()",
+      "explanation": [
+        "`std::thread::spawn` launches a real OS thread and returns a `JoinHandle<T>`.",
+        "Calling `.join().unwrap()` waits for the thread to finish **and** gives you its return value!"
+      ],
+      "syntaxLabel": "Thread returning a value",
+      "syntaxExample": "use std::thread;\n\nlet handle = thread::spawn(|| 6 * 7);\nlet result = handle.join().unwrap();",
+      "task": "Spawn a background thread that sums `1..=100`, join it on the main thread, and print `Worker sum: 5050`.",
+      "expectedDisplay": "Worker sum: 5050",
+      "starterCode": "",
+      "hint": "Return `(1..=100).sum::<i32>()` from the `thread::spawn` closure and call `.join().unwrap()`.",
+      "solution": "use std::thread;\n\nfn main() {\n    let handle = thread::spawn(|| -> i32 {\n        (1..=100).sum()\n    });\n    let total = handle.join().unwrap();\n    println!(\"Worker sum: {total}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "thread::spawn", "message": "Spawn a thread with `thread::spawn`." },
+          { "pattern": ".join()", "message": "Wait for the thread with `.join()`." }
+        ],
+        "expectedStdout": "Worker sum: 5050",
+        "successMessage": "Real OS threads with typed return values!"
+      }
+    },
+    {
+      "id": "ch14-2",
+      "shortId": "14.2",
+      "title": "move Closures (No Cross-Thread Dangling Borrows)",
+      "explanation": [
+        "In C++, passing a reference to a local vector into a thread is a classic race/crash bug if the parent stack frame exits first.",
+        "Rust refuses to compile unless you explicitly transfer ownership into the thread with a `move ||` closure!"
+      ],
+      "syntaxLabel": "Moving data into a thread",
+      "syntaxExample": "let data = vec![1, 2, 3];\nlet handle = thread::spawn(move || data.len());",
+      "task": "Run the starter code to see Rust block an unsafe cross-thread borrow, then fix it with `move` so the thread prints `Count: 4`.",
+      "expectedDisplay": "Count: 4",
+      "starterCode": "use std::thread;\n\nfn main() {\n    let nums = vec![10, 20, 30, 40];\n    let handle = thread::spawn(|| {\n        println!(\"Count: {}\", nums.len());\n    });\n    handle.join().unwrap();\n}\n",
+      "hint": "Add `move` right before `||` so `nums` moves safely into the spawned thread.",
+      "solution": "use std::thread;\n\nfn main() {\n    let nums = vec![10, 20, 30, 40];\n    let handle = thread::spawn(move || {\n        println!(\"Count: {}\", nums.len());\n    });\n    handle.join().unwrap();\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "move\\s*\\|\\|", "regex": true, "message": "Use a `move ||` closure to transfer ownership to the thread." }
+        ],
+        "expectedStdout": "Count: 4",
+        "successMessage": "Because `nums` moved, the main thread can't accidentally mutate or free it while the worker runs!"
+      }
+    },
+    {
+      "id": "ch14-3",
+      "shortId": "14.3",
+      "title": "Message Passing with Channels (mpsc)",
+      "explanation": [
+        "`std::sync::mpsc::channel()` creates a `(tx, rx)` pair (transmitter, receiver). Sending a value with `tx.send(val)` **transfers ownership** across threads — the sender can't touch it afterward, preventing data races!"
+      ],
+      "syntaxLabel": "mpsc channel",
+      "syntaxExample": "use std::sync::mpsc;\nuse std::thread;\n\nlet (tx, rx) = mpsc::channel();\nthread::spawn(move || { tx.send(\"ping\").unwrap(); });\nlet msg = rx.recv().unwrap();",
+      "task": "Create a channel, spawn a thread that sends `String::from(\"hello from thread\")`, receive it on `main` with `rx.recv().unwrap()`, and print `Received: hello from thread`.",
+      "expectedDisplay": "Received: hello from thread",
+      "starterCode": "",
+      "hint": "Move `tx` into `thread::spawn(move || ...)` and call `rx.recv().unwrap()` in `main`.",
+      "solution": "use std::sync::mpsc;\nuse std::thread;\n\nfn main() {\n    let (tx, rx) = mpsc::channel();\n    thread::spawn(move || {\n        tx.send(String::from(\"hello from thread\")).unwrap();\n    });\n    let msg = rx.recv().unwrap();\n    println!(\"Received: {msg}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "mpsc::channel", "message": "Create a channel with `mpsc::channel()`." },
+          { "pattern": ".send(", "message": "Send the message via `tx.send(...)`." },
+          { "pattern": ".recv(", "message": "Receive it via `rx.recv()`." }
+        ],
+        "expectedStdout": "Received: hello from thread",
+        "successMessage": "Ownership transfer through channels makes cross-thread data races impossible!"
+      }
+    },
+    {
+      "id": "ch14-4",
+      "shortId": "14.4",
+      "title": "Shared State Done Safely: Mutex<T>",
+      "explanation": [
+        "In other languages, forgetting to lock a mutex before touching shared data silently corrupts memory.",
+        "In Rust, a `Mutex<T>` **owns the data inside it**. The compiler makes it physically impossible to read or write `T` without calling `.lock()` first — and the lock automatically releases when the guard drops!"
+      ],
+      "syntaxLabel": "Locking a Mutex",
+      "syntaxExample": "use std::sync::Mutex;\n\nlet m = Mutex::new(5);\n{\n    let mut guard = m.lock().unwrap();\n    *guard += 1;\n} // lock automatically released here!",
+      "task": "Create `Mutex::new(10)`, lock it, add `32` through the guard, drop the guard (or lock again), and print `Value: 42`.",
+      "expectedDisplay": "Value: 42",
+      "starterCode": "",
+      "hint": "Dereference the lock guard with `*num += 32;`.",
+      "solution": "use std::sync::Mutex;\n\nfn main() {\n    let data = Mutex::new(10);\n    {\n        let mut guard = data.lock().unwrap();\n        *guard += 32;\n    }\n    println!(\"Value: {}\", *data.lock().unwrap());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Mutex::new", "message": "Wrap the value inside `Mutex::new(...)`." },
+          { "pattern": ".lock()", "message": "Acquire the lock using `.lock()`." }
+        ],
+        "expectedStdout": "Value: 42",
+        "successMessage": "Locks tied to data + automatic unlock on drop = no forgotten locks, no deadlocks from early returns!"
+      }
+    },
+    {
+      "id": "ch14-5",
+      "shortId": "14.5",
+      "title": "Multi-Thread Shared Ownership: Arc<Mutex<T>>",
+      "explanation": [
+        "To share a `Mutex<T>` across multiple threads, wrap it in `Arc<T>` (**Atomically Reference Counted**). Cloning an `Arc` is cheap (just bumps an atomic counter) and lets each thread hold its own handle.",
+        "Fun fact: Rust's `Send` and `Sync` traits stop you at compile time if you accidentally try to share a non-thread-safe `Rc<T>` across threads!"
+      ],
+      "syntaxLabel": "Arc::clone across threads",
+      "syntaxExample": "use std::sync::{Arc, Mutex};\n\nlet shared = Arc::new(Mutex::new(0));\nlet cloned = Arc::clone(&shared);\nthread::spawn(move || { *cloned.lock().unwrap() += 1; });",
+      "task": "Spawn `5` threads sharing an `Arc<Mutex<i32>>` initialized to `0`. Have each thread add `10`, join all `5` threads, and print `Final: 50`.",
+      "expectedDisplay": "Final: 50",
+      "starterCode": "",
+      "hint": "Store each `JoinHandle` in a `Vec`, clone the `Arc` before each `thread::spawn(move || ...)`, then loop over handles calling `.join().unwrap()`.",
+      "solution": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\nfn main() {\n    let counter = Arc::new(Mutex::new(0));\n    let mut handles = Vec::new();\n\n    for _ in 0..5 {\n        let c = Arc::clone(&counter);\n        handles.push(thread::spawn(move || {\n            *c.lock().unwrap() += 10;\n        }));\n    }\n\n    for h in handles {\n        h.join().unwrap();\n    }\n    println!(\"Final: {}\", *counter.lock().unwrap());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Arc::new", "message": "Wrap the mutex in `Arc::new(...)`." },
+          { "pattern": "Mutex::new", "message": "Protect the counter with `Mutex::new(...)`." },
+          { "pattern": "thread::spawn", "message": "Spawn worker threads with `thread::spawn`." }
+        ],
+        "expectedStdout": "Final: 50",
+        "successMessage": "`Arc<Mutex<T>>` is Rust's classic thread-safe shared-state pattern!"
+      }
+    },
+    {
+      "id": "ch14-6",
+      "shortId": "14.6",
+      "title": "Section 14 Challenge: Parallel Map-Reduce",
+      "explanation": [
+        "Split work across 4 worker threads using multiple cloned `mpsc` senders (fan-out, fan-in)!"
+      ],
+      "task": "Spawn 4 threads for worker IDs `1..=4`. Each worker sends `id * id` through a cloned `mpsc` sender. Drop the original `tx` in `main`, sum all received values with `for val in rx`, and print `Sum of squares: 30`.",
+      "expectedDisplay": "Sum of squares: 30",
+      "starterCode": "",
+      "hint": "Call `drop(tx);` after spawning the 4 threads so `for val in rx` knows when all senders are done and exits cleanly!",
+      "solution": "use std::sync::mpsc;\nuse std::thread;\n\nfn main() {\n    let (tx, rx) = mpsc::channel();\n    for id in 1..=4 {\n        let tx_clone = tx.clone();\n        thread::spawn(move || {\n            tx_clone.send(id * id).unwrap();\n        });\n    }\n    drop(tx);\n\n    let total: i32 = rx.iter().sum();\n    println!(\"Sum of squares: {total}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "mpsc::channel", "message": "Use `mpsc::channel()`." },
+          { "pattern": "thread::spawn", "message": "Spawn worker threads." }
+        ],
+        "expectedStdout": "Sum of squares: 30",
+        "successMessage": "Section 14 complete! That's Fearless Concurrency — one of the biggest reasons teams pick Rust."
+      }
+    }
+  ]
+}

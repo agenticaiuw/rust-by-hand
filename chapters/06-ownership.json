@@ -1,0 +1,143 @@
+{
+  "number": 6,
+  "title": "Ownership & Borrowing",
+  "description": "Learn Rust's signature feature step by step: String vs &str, moves, cloning, references (&), mutable references (&mut), and slices.",
+  "lessons": [
+    {
+      "id": "ch6-1",
+      "shortId": "6.1",
+      "title": "Owned Text: String::from",
+      "explanation": [
+        "String literals like `\"hi\"` (`&str`) are fixed-size views. When you need text you can **own and grow**, allocate a `String` with `String::from(...)` and append to a mutable one with `.push_str(...)`."
+      ],
+      "syntaxLabel": "Owned String",
+      "syntaxExample": "let mut s = String::from(\"Hi\");\ns.push_str(\"!\");",
+      "task": "Create a mutable `String` starting as `\"Learn\"`, append `\" Rust\"` to it, and print `Learn Rust`.",
+      "expectedDisplay": "Learn Rust",
+      "starterCode": "",
+      "hint": "Don't forget `mut` on the `String` binding so `.push_str` is allowed.",
+      "solution": "fn main() {\n    let mut msg = String::from(\"Learn\");\n    msg.push_str(\" Rust\");\n    println!(\"{msg}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "String::from", "message": "Create an owned `String` with `String::from(...)`." },
+          { "pattern": ".push_str(", "message": "Append text using `.push_str(...)`." }
+        ],
+        "expectedStdout": "Learn Rust",
+        "successMessage": "Owned `String` unlocked! Now let's see what happens when you assign it to another variable."
+      }
+    },
+    {
+      "id": "ch6-2",
+      "shortId": "6.2",
+      "title": "Moves & .clone()",
+      "explanation": [
+        "Every owned value has **one owner** at a time. Assigning a `String` to a new variable **moves** ownership — invalidating the old binding.",
+        "Call `.clone()` when you explicitly want an independent deep copy."
+      ],
+      "syntaxLabel": "Deep copy",
+      "syntaxExample": "let a = String::from(\"crab\");\nlet b = a.clone();",
+      "task": "Run the starter code to see the move error, then fix it using `.clone()` so both `s1` and `s2` print.",
+      "expectedDisplay": "s1 = rust, s2 = rust",
+      "starterCode": "fn main() {\n    let s1 = String::from(\"rust\");\n    let s2 = s1;\n    println!(\"s1 = {s1}, s2 = {s2}\");\n}\n",
+      "hint": "Clone `s1` instead of moving it into `s2`.",
+      "solution": "fn main() {\n    let s1 = String::from(\"rust\");\n    let s2 = s1.clone();\n    println!(\"s1 = {s1}, s2 = {s2}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".clone()", "message": "Fix the move by cloning `s1` with `.clone()`." }
+        ],
+        "expectedStdout": "s1 = rust, s2 = rust",
+        "successMessage": "You just met Rust's ownership rule! Next, we'll borrow without copying."
+      }
+    },
+    {
+      "id": "ch6-3",
+      "shortId": "6.3",
+      "title": "Borrowing with References (&)",
+      "explanation": [
+        "Pass `&value` to **borrow** read-only access without moving or cloning. The caller keeps ownership after the function returns."
+      ],
+      "syntaxLabel": "Immutable borrow",
+      "syntaxExample": "fn peek(text: &String) {\n    println!(\"{text}\");\n}\n// called as: peek(&word);",
+      "task": "Write `print_len` taking a borrowed `&String` and printing `Length: <len>`. In `main`, own `name` (`\"ferris\"`), borrow it into `print_len`, then still print `Still mine: ferris`.",
+      "expectedDisplay": "Length: 6\nStill mine: ferris",
+      "starterCode": "",
+      "hint": "Use `.len()` on the borrowed `&String`, and pass `&name` at the call site.",
+      "solution": "fn print_len(s: &String) {\n    println!(\"Length: {}\", s.len());\n}\n\nfn main() {\n    let name = String::from(\"ferris\");\n    print_len(&name);\n    println!(\"Still mine: {name}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "&String", "message": "Borrow the string using `&String` in the parameter." },
+          { "pattern": "&name", "message": "Pass a reference `&name` when calling `print_len`." }
+        ],
+        "expectedStdout": "Length: 6\nStill mine: ferris",
+        "successMessage": "Zero copies, zero use-after-free! That's Rust borrowing in action."
+      }
+    },
+    {
+      "id": "ch6-4",
+      "shortId": "6.4",
+      "title": "Mutable References (&mut)",
+      "explanation": [
+        "To let a function modify borrowed data, pass a mutable reference `&mut`. The variable, parameter type, and call site all explicitly state `mut`."
+      ],
+      "syntaxLabel": "Mutable borrow",
+      "syntaxExample": "fn exclaim(s: &mut String) {\n    s.push_str(\"!\");\n}\n// called as: exclaim(&mut greet);",
+      "task": "Write `add_world` taking `&mut String` and appending `\" world\"`. In `main`, create a mutable `String` `text` starting as `\"hello\"`, pass it mutably to `add_world`, and print `hello world`.",
+      "expectedDisplay": "hello world",
+      "starterCode": "",
+      "hint": "Mark `text` as `mut` and pass `&mut text`.",
+      "solution": "fn add_world(s: &mut String) {\n    s.push_str(\" world\");\n}\n\nfn main() {\n    let mut text = String::from(\"hello\");\n    add_world(&mut text);\n    println!(\"{text}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "&mut String", "message": "Take `&mut String` as the parameter." },
+          { "pattern": "&mut text", "message": "Pass `&mut text` when calling `add_world`." }
+        ],
+        "expectedStdout": "hello world",
+        "successMessage": "Crystal clear! Rust allows either many `&` readers OR one `&mut` writer at a time."
+      }
+    },
+    {
+      "id": "ch6-5",
+      "shortId": "6.5",
+      "title": "String Slices (&s[a..b])",
+      "explanation": [
+        "A **slice** borrows a contiguous part of a `String` without copying: `&s[start..end]` (start inclusive, end exclusive; omit `end` to slice to the end)."
+      ],
+      "syntaxLabel": "Slicing",
+      "syntaxExample": "let s = String::from(\"rustacean\");\nlet head = &s[0..4];\nlet tail = &s[4..];",
+      "task": "From `String::from(\"hello rust\")`, borrow two slices — `\"hello\"` and `\"rust\"` — and print `first=hello, second=rust`.",
+      "expectedDisplay": "first=hello, second=rust",
+      "starterCode": "",
+      "hint": "Count byte indexes carefully: `\"hello\"` is 5 bytes, the space is at index 5, and `\"rust\"` starts at 6.",
+      "solution": "fn main() {\n    let phrase = String::from(\"hello rust\");\n    let first = &phrase[0..5];\n    let second = &phrase[6..];\n    println!(\"first={first}, second={second}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "[0..5]", "message": "Slice the first word with `[0..5]`." },
+          { "pattern": "[6..", "message": "Slice the second word starting at index 6 (`[6..]` or `[6..10]`)." }
+        ],
+        "expectedStdout": "first=hello, second=rust",
+        "successMessage": "Slices borrow straight into the original memory — fast and safe!"
+      }
+    },
+    {
+      "id": "ch6-6",
+      "shortId": "6.6",
+      "title": "Section 6 Mini-Challenge: Borrow & Mutate",
+      "explanation": [
+        "Combine `&mut` mutation and `&` read-only borrowing in one program."
+      ],
+      "task": "Write `shout` (takes `&mut String`, appends `\"!!!\"`) and `describe` (takes `&String`, prints the string in quotes and its byte length). Start with `\"go\"`, shout it, then describe it.",
+      "expectedDisplay": "\"go!!!\" (len=5)",
+      "starterCode": "",
+      "hint": "Escape literal double quotes inside a string with `\\\"`.",
+      "solution": "fn shout(s: &mut String) {\n    s.push_str(\"!!!\");\n}\n\nfn describe(s: &String) {\n    println!(\"\\\"{s}\\\" (len={})\", s.len());\n}\n\nfn main() {\n    let mut word = String::from(\"go\");\n    shout(&mut word);\n    describe(&word);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "&mut String", "message": "Use `&mut String` in `shout`." },
+          { "pattern": "&String", "message": "Use `&String` in `describe`." }
+        ],
+        "expectedStdout": "\"go!!!\" (len=5)",
+        "successMessage": "Section 6 complete! You just conquered Ownership & Borrowing!"
+      }
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "number": 1,
+  "title": "First Steps & Printing",
+  "description": "Learn the absolute minimum syntax of a Rust program and start typing real compiling code right away.",
+  "lessons": [
+    {
+      "id": "ch1-1",
+      "shortId": "1.1",
+      "title": "Every Rust Program Starts at main()",
+      "explanation": [
+        "Every runnable Rust program needs one special function called `main`. When you run your program, Rust starts right there.",
+        "`fn` means **function**, `()` holds inputs (empty for now), and `{ }` holds the code that runs."
+      ],
+      "syntaxLabel": "Minimal Rust program",
+      "syntaxExample": "fn main() {\n\n}",
+      "task": "Type a valid empty `main` function from scratch in the editor on the right, then press Run & Check (or Cmd/Ctrl + Enter).",
+      "expectedDisplay": "(Compiles cleanly with no errors and no output)",
+      "starterCode": "",
+      "hint": "Type exactly: fn main() {} — watch the parentheses () and curly braces {}.",
+      "solution": "fn main() {\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "fn\\s+main\\s*\\(\\s*\\)",
+            "regex": true,
+            "message": "Define a `fn main()` function."
+          }
+        ],
+        "expectedStdout": "",
+        "successMessage": "Your very first Rust program compiled and ran!"
+      }
+    },
+    {
+      "id": "ch1-2",
+      "shortId": "1.2",
+      "title": "Printing Text with println!",
+      "explanation": [
+        "To print a line of text to the screen, use `println!(\"...\");` inside `main`.",
+        "Notice two small details that matter in Rust:"
+      ],
+      "bullets": [
+        "The `!` on `println!` is required — it means `println!` is a **macro**, not a regular function.",
+        "Statements end with a semicolon `;`."
+      ],
+      "syntaxLabel": "Printing a line",
+      "syntaxExample": "fn main() {\n    println!(\"Hello, world!\");\n}",
+      "task": "Write a complete program by hand that prints `Hello, Rust!`.",
+      "expectedDisplay": "Hello, Rust!",
+      "starterCode": "",
+      "hint": "Put `println!(\"Hello, Rust!\");` inside `fn main() { ... }`. Capitalization and the `!` count!",
+      "solution": "fn main() {\n    println!(\"Hello, Rust!\");\n}",
+      "check": {
+        "expectedStdout": "Hello, Rust!",
+        "successMessage": "Hello, Rust! You just compiled and ran your first output."
+      }
+    },
+    {
+      "id": "ch1-3",
+      "shortId": "1.3",
+      "title": "Multiple Lines & Comments",
+      "explanation": [
+        "Rust runs statements from top to bottom, one after another.",
+        "Anything after `//` on a line is a **comment** — Rust completely ignores it, so you can leave notes for yourself."
+      ],
+      "syntaxLabel": "Comments and multiple prints",
+      "syntaxExample": "fn main() {\n    // This line is ignored by Rust\n    println!(\"First line\");\n    println!(\"Second line\");\n}",
+      "task": "Write a program that has at least one `//` comment and prints two lines: `Line 1` followed by `Line 2`.",
+      "expectedDisplay": "Line 1\nLine 2",
+      "starterCode": "",
+      "hint": "Add a `// my comment` line anywhere, then two `println!` lines.",
+      "solution": "fn main() {\n    // Printing two lines\n    println!(\"Line 1\");\n    println!(\"Line 2\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "//",
+            "message": "Include at least one `//` comment in your code."
+          }
+        ],
+        "expectedStdout": "Line 1\nLine 2",
+        "successMessage": "Clean! Comments and multi-line output mastered."
+      }
+    },
+    {
+      "id": "ch1-4",
+      "shortId": "1.4",
+      "title": "Inserting Values with {}",
+      "explanation": [
+        "You can drop values into printed text using `{}` as a placeholder inside the quotes.",
+        "Rust replaces each `{}` with the extra values you pass after a comma."
+      ],
+      "syntaxLabel": "Placeholder syntax",
+      "syntaxExample": "fn main() {\n    println!(\"Level: {}\", 1);\n    println!(\"{} + {} = {}\", 2, 3, 5);\n}",
+      "task": "Print `3 + 4 = 7` using three `{}` placeholders and passing `3`, `4`, and `7` (or `3 + 4`) as arguments.",
+      "expectedDisplay": "3 + 4 = 7",
+      "starterCode": "",
+      "hint": "Try: println!(\"{} + {} = {}\", 3, 4, 3 + 4);",
+      "solution": "fn main() {\n    println!(\"{} + {} = {}\", 3, 4, 3 + 4);\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\{\\}.*\\{\\}.*\\{\\}",
+            "regex": true,
+            "message": "Use three `{}` placeholders inside println! instead of typing the numbers directly in the string."
+          }
+        ],
+        "expectedStdout": "3 + 4 = 7",
+        "successMessage": "Awesome! `{}` formatting is something you'll use constantly in Rust."
+      }
+    },
+    {
+      "id": "ch1-5",
+      "shortId": "1.5",
+      "title": "Meet the Rust Compiler (Fix the Bugs)",
+      "explanation": [
+        "Rust's compiler (`rustc`) is famous for helpful error messages. Learning to read them is half the skill of writing Rust.",
+        "The code in the editor has **two tiny bugs**. Run it first to read the real compiler error, then fix both bugs!"
+      ],
+      "syntaxLabel": "What to look for in rustc errors",
+      "syntaxExample": "error: ...   <-- what went wrong\n  --> main.rs:3:5  <-- exact line & column\nhelp: ...    <-- often tells you the exact fix!",
+      "task": "Run the broken starter code, read the compiler output, and fix the bugs so it prints `Rust compiler is helpful!`.",
+      "expectedDisplay": "Rust compiler is helpful!",
+      "starterCode": "fn main() {\n    println(\"Rust compiler is helpful!\")\n    println!(\"Wait, remove me or check the line above!\");\n}\n",
+      "hint": "Bug 1: `println` is missing its `!` and `;`. Bug 2: Remove the extra second `println!` line so only `Rust compiler is helpful!` is printed.",
+      "solution": "fn main() {\n    println!(\"Rust compiler is helpful!\");\n}",
+      "check": {
+        "expectedStdout": "Rust compiler is helpful!",
+        "successMessage": "You read rustc's error and fixed it like a real Rust developer!"
+      }
+    },
+    {
+      "id": "ch1-6",
+      "shortId": "1.6",
+      "title": "Section 1 Mini-Challenge (Blank Canvas)",
+      "explanation": [
+        "No starter code, no copying — put together everything from Section 1 from memory!"
+      ],
+      "bullets": [
+        "Write `fn main()`",
+        "Include a `//` comment",
+        "Print at least **3 lines** using `println!`",
+        "Use at least one `{}` placeholder"
+      ],
+      "task": "Build a tiny 3-line Rust intro card about yourself (or anything you like) using `println!`, a `//` comment, and `{}`.",
+      "expectedDisplay": "(Any 3+ lines of output, using `//` and `{}`)",
+      "starterCode": "",
+      "hint": "Example:\nfn main() {\n    // My card\n    println!(\"Name: {}\", \"Alex\");\n    println!(\"Goal: Learn Rust\");\n    println!(\"Day: {}\", 1);\n}",
+      "solution": "fn main() {\n    // My Rust intro card\n    println!(\"Language: {}\", \"Rust\");\n    println!(\"Section: {}\", 1);\n    println!(\"Status: Ready to code!\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "//",
+            "message": "Add a `//` comment somewhere in your code."
+          },
+          {
+            "pattern": "{}",
+            "message": "Use at least one `{}` placeholder in a `println!`."
+          }
+        ],
+        "minOutputLines": 3,
+        "successMessage": "Section 1 complete! You're officially writing and compiling Rust by hand."
+      }
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "number": 17,
+  "title": "Advanced Traits & Zero-Cost Abstractions",
+  "description": "Contrast static vs dynamic dispatch (dyn Trait), overload operators, and implement Rust's standard Iterator trait.",
+  "lessons": [
+    {
+      "id": "ch17-1",
+      "shortId": "17.1",
+      "title": "Dynamic Dispatch with Box<dyn Trait>",
+      "explanation": [
+        "Generics (`impl Trait`) use **static dispatch** (monomorphized at compile time — zero overhead, fastest), but a `Vec<T>` can only hold ONE concrete type.",
+        "When you need a mixed collection of different types sharing a trait, use trait objects: `Vec<Box<dyn Trait>>` (**dynamic dispatch**)."
+      ],
+      "syntaxLabel": "Heterogeneous Vec<Box<dyn Trait>>",
+      "syntaxExample": "let items: Vec<Box<dyn Draw>> = vec![\n    Box::new(Button),\n    Box::new(Label),\n];",
+      "task": "Define `trait Sound { fn make(&self) -> &'static str; }` implemented for `Dog` (`\"woof\"`) and `Duck` (`\"quack\"`). Put both in a single `Vec<Box<dyn Sound>>`, loop over it, and print each sound.",
+      "expectedDisplay": "woof\nquack",
+      "starterCode": "",
+      "hint": "Annotate the vector type as `Vec<Box<dyn Sound>>` and wrap each struct in `Box::new(...)`.",
+      "solution": "trait Sound {\n    fn make(&self) -> &'static str;\n}\n\nstruct Dog;\nstruct Duck;\n\nimpl Sound for Dog {\n    fn make(&self) -> &'static str { \"woof\" }\n}\n\nimpl Sound for Duck {\n    fn make(&self) -> &'static str { \"quack\" }\n}\n\nfn main() {\n    let animals: Vec<Box<dyn Sound>> = vec![Box::new(Dog), Box::new(Duck)];\n    for a in &animals {\n        println!(\"{}\", a.make());\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "dyn Sound", "message": "Use a trait object `dyn Sound`." },
+          { "pattern": "Box::new", "message": "Store concrete items in `Box::new(...)`." }
+        ],
+        "expectedStdout": "woof\nquack",
+        "successMessage": "Rust lets you choose: zero-cost static dispatch by default, explicit `dyn Trait` when you need runtime polymorphism!"
+      }
+    },
+    {
+      "id": "ch17-2",
+      "shortId": "17.2",
+      "title": "Default Trait Methods",
+      "explanation": [
+        "Traits can provide **default method bodies** that call other required methods on the same trait — implementors only have to define the minimal required method and can override the default if desired."
+      ],
+      "syntaxLabel": "Default method",
+      "syntaxExample": "trait Greet {\n    fn name(&self) -> &str;\n    fn hello(&self) -> String {\n        format!(\"Hello, {}!\", self.name())\n    }\n}",
+      "task": "Define `trait Tag` with required `fn label(&self) -> &str` and default `fn badge(&self) -> String` returning `\"[<label>]\"`. Implement `Tag` for `struct Admin` (`\"ADMIN\"`, using default `badge`) and `struct Vip` (`\"VIP\"`, overriding `badge` to `\"*VIP*\"`). Print both badges.",
+      "expectedDisplay": "[ADMIN]\n*VIP*",
+      "starterCode": "",
+      "hint": "Only `Admin` relies on the default `badge(&self)`; `Vip` provides its own `fn badge(&self)`.",
+      "solution": "trait Tag {\n    fn label(&self) -> &str;\n    fn badge(&self) -> String {\n        format!(\"[{}]\", self.label())\n    }\n}\n\nstruct Admin;\nstruct Vip;\n\nimpl Tag for Admin {\n    fn label(&self) -> &str { \"ADMIN\" }\n}\n\nimpl Tag for Vip {\n    fn label(&self) -> &str { \"VIP\" }\n    fn badge(&self) -> String { String::from(\"*VIP*\") }\n}\n\nfn main() {\n    println!(\"{}\", Admin.badge());\n    println!(\"{}\", Vip.badge());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "trait\\s+Tag", "regex": true, "message": "Define `trait Tag`." },
+          { "pattern": "fn\\s+badge", "regex": true, "message": "Provide a default `badge` method on `Tag`." }
+        ],
+        "expectedStdout": "[ADMIN]\n*VIP*",
+        "successMessage": "That's how Rust's `Iterator` gives you 70+ methods for free when you only implement `next()`!"
+      }
+    },
+    {
+      "id": "ch17-3",
+      "shortId": "17.3",
+      "title": "Operator Overloading (std::ops::Add)",
+      "explanation": [
+        "Operators like `+`, `-`, and `*` are just traits in `std::ops`! Implementing `std::ops::Add` for your struct lets you write `a + b` directly with zero overhead."
+      ],
+      "syntaxLabel": "Implementing Add",
+      "syntaxExample": "use std::ops::Add;\n\nimpl Add for Vec2 {\n    type Output = Vec2;\n    fn add(self, rhs: Vec2) -> Vec2 {\n        Vec2 { x: self.x + rhs.x, y: self.y + rhs.y }\n    }\n}",
+      "task": "Define `struct Vec2 { x: i32, y: i32 }` and implement `std::ops::Add` for it. Add `Vec2 { x: 2, y: 3 } + Vec2 { x: 4, y: -1 }` and print `(6, 2)`.",
+      "expectedDisplay": "(6, 2)",
+      "starterCode": "",
+      "hint": "Import `std::ops::Add`, set `type Output = Vec2;`, and add `x` and `y` components.",
+      "solution": "use std::ops::Add;\n\nstruct Vec2 {\n    x: i32,\n    y: i32,\n}\n\nimpl Add for Vec2 {\n    type Output = Vec2;\n    fn add(self, rhs: Vec2) -> Vec2 {\n        Vec2 { x: self.x + rhs.x, y: self.y + rhs.y }\n    }\n}\n\nfn main() {\n    let sum = Vec2 { x: 2, y: 3 } + Vec2 { x: 4, y: -1 };\n    println!(\"({}, {})\", sum.x, sum.y);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "impl\\s+Add\\s+for\\s+Vec2", "regex": true, "message": "Implement `Add` for `Vec2`." },
+          { "pattern": "+", "message": "Use the `+` operator on two `Vec2` values." }
+        ],
+        "expectedStdout": "(6, 2)",
+        "successMessage": "Clean math syntax powered by traits!"
+      }
+    },
+    {
+      "id": "ch17-4",
+      "shortId": "17.4",
+      "title": "Building a Custom Iterator",
+      "explanation": [
+        "Implement `Iterator` for any struct by specifying `type Item` and one method `fn next(&mut self) -> Option<Self::Item>` — immediately unlocking `for` loops, `.map()`, `.filter()`, `.take()`, and `.sum()`!"
+      ],
+      "syntaxLabel": "Custom Iterator",
+      "syntaxExample": "struct CountDown(u32);\nimpl Iterator for CountDown {\n    type Item = u32;\n    fn next(&mut self) -> Option<u32> {\n        if self.0 == 0 { None } else { let v = self.0; self.0 -= 1; Some(v) }\n    }\n}",
+      "task": "Implement `Iterator` (with `type Item = u32`) for `struct Evens { cur: u32 }` that yields `2, 4, 6, ...` forever. Use `.take(4)` and `.collect::<Vec<_>>()` to print `[2, 4, 6, 8]`.",
+      "expectedDisplay": "[2, 4, 6, 8]",
+      "starterCode": "",
+      "hint": "Start `Evens { cur: 0 }`, increment `self.cur += 2;` inside `next()`, and return `Some(self.cur)`.",
+      "solution": "struct Evens {\n    cur: u32,\n}\n\nimpl Iterator for Evens {\n    type Item = u32;\n    fn next(&mut self) -> Option<u32> {\n        self.cur += 2;\n        Some(self.cur)\n    }\n}\n\nfn main() {\n    let list: Vec<u32> = Evens { cur: 0 }.take(4).collect();\n    println!(\"{list:?}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "impl\\s+Iterator\\s+for", "regex": true, "message": "Implement `Iterator` for your struct." },
+          { "pattern": ".take(4)", "message": "Limit the infinite iterator with `.take(4)`." }
+        ],
+        "expectedStdout": "[2, 4, 6, 8]",
+        "successMessage": "Infinite lazy sequences with zero heap overhead until you collect!"
+      }
+    },
+    {
+      "id": "ch17-5",
+      "shortId": "17.5",
+      "title": "Supertraits & where Clauses",
+      "explanation": [
+        "A **supertrait** (`trait BoxedPrint: Display`) requires any type implementing `BoxedPrint` to *also* implement `Display`. Complex generic bounds stay readable using a `where` clause."
+      ],
+      "syntaxLabel": "Supertrait",
+      "syntaxExample": "use std::fmt::Display;\n\ntrait Framed: Display {\n    fn print_framed(&self) {\n        println!(\"[ {self} ]\");\n    }\n}",
+      "task": "Define `trait Shout: std::fmt::Display` with a default method `fn shout(&self)` printing `>> <self> <<`. Implement `Shout` for `i32` and `&str` (both already implement `Display`!), then call `.shout()` on `42` and `\"rust\"`.",
+      "expectedDisplay": ">> 42 <<\n>> rust <<",
+      "starterCode": "",
+      "hint": "You can implement your own trait on built-in types like `impl Shout for i32 {}` and `impl Shout for &str {}`!",
+      "solution": "use std::fmt::Display;\n\ntrait Shout: Display {\n    fn shout(&self) {\n        println!(\">> {self} <<\");\n    }\n}\n\nimpl Shout for i32 {}\nimpl Shout for &str {}\n\nfn main() {\n    42.shout();\n    \"rust\".shout();\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "trait\\s+Shout\\s*:\\s*.*Display", "regex": true, "message": "Make `Display` a supertrait of `Shout`." }
+        ],
+        "expectedStdout": ">> 42 <<\n>> rust <<",
+        "successMessage": "Extension traits let you add methods to existing types cleanly without monkey-patching!"
+      }
+    },
+    {
+      "id": "ch17-6",
+      "shortId": "17.6",
+      "title": "Section 17 Challenge: Fibonacci Iterator",
+      "explanation": [
+        "Combine a custom `Iterator` with iterator adapters (`.take()`, `.collect()`)."
+      ],
+      "task": "Define `struct Fib { a: u64, b: u64 }` implementing `Iterator<Item = u64>` starting from `0, 1, 1, 2, 3, 5, 8, 13, ...`. Collect the first `8` Fibonacci numbers with `.take(8)` and debug-print the vector.",
+      "expectedDisplay": "[0, 1, 1, 2, 3, 5, 8, 13]",
+      "starterCode": "",
+      "hint": "In `next(&mut self)`, save `let out = self.a;`, compute `let next = self.a + self.b;`, shift `self.a = self.b; self.b = next;`, and return `Some(out)`.",
+      "solution": "struct Fib {\n    a: u64,\n    b: u64,\n}\n\nimpl Iterator for Fib {\n    type Item = u64;\n    fn next(&mut self) -> Option<u64> {\n        let out = self.a;\n        let next = self.a + self.b;\n        self.a = self.b;\n        self.b = next;\n        Some(out)\n    }\n}\n\nfn main() {\n    let nums: Vec<u64> = Fib { a: 0, b: 1 }.take(8).collect();\n    println!(\"{nums:?}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "impl\\s+Iterator\\s+for\\s+Fib", "regex": true, "message": "Implement `Iterator` for `Fib`." },
+          { "pattern": ".take(8)", "message": "Take the first 8 numbers with `.take(8)`." }
+        ],
+        "expectedStdout": "[0, 1, 1, 2, 3, 5, 8, 13]",
+        "successMessage": "Section 17 complete! Zero-cost abstractions at their finest."
+      }
+    }
+  ]
+}

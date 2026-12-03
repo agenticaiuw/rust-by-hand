@@ -1,0 +1,145 @@
+{
+  "number": 18,
+  "title": "Systems Rust, Layout & Macros",
+  "description": "Explore the low-level superpowers that let Rust replace C/C++ in OS kernels, browsers, and databases: memory layout, Cow, unsafe boundaries, and macro_rules!.",
+  "lessons": [
+    {
+      "id": "ch18-1",
+      "shortId": "18.1",
+      "title": "Zero-Overhead Memory Layout & Niche Optimization",
+      "explanation": [
+        "Rust gives you direct visibility into exact byte sizes with `std::mem::size_of::<T>()`.",
+        "Because Rust references (`&i32`) can **never** be null, `rustc` stores `Option<&i32>`'s `None` as the all-zero bit pattern — so `Option<&i32>` takes the **exact same bytes** as `&i32`! Zero overhead for null safety!"
+      ],
+      "syntaxLabel": "Inspecting byte sizes",
+      "syntaxExample": "use std::mem::size_of;\nprintln!(\"{}\", size_of::<u64>()); // 8",
+      "task": "Use `std::mem::size_of` to check whether `size_of::<Option<&i32>>() == size_of::<&i32>()` and `size_of::<i32>() == 4`. Print `same_size=true, i32_bytes=4`.",
+      "expectedDisplay": "same_size=true, i32_bytes=4",
+      "starterCode": "",
+      "hint": "Call `size_of::<Option<&i32>>()`, `size_of::<&i32>()`, and `size_of::<i32>()`.",
+      "solution": "use std::mem::size_of;\n\nfn main() {\n    let same = size_of::<Option<&i32>>() == size_of::<&i32>();\n    let i32_bytes = size_of::<i32>();\n    println!(\"same_size={same}, i32_bytes={i32_bytes}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "size_of", "message": "Use `std::mem::size_of`." },
+          { "pattern": "Option<&i32>", "message": "Inspect `Option<&i32>`." }
+        ],
+        "expectedStdout": "same_size=true, i32_bytes=4",
+        "successMessage": "Null safety with literally ZERO extra bytes of memory — that's Rust's niche optimization!"
+      }
+    },
+    {
+      "id": "ch18-2",
+      "shortId": "18.2",
+      "title": "Allocate Only When Needed: Cow<'a, str>",
+      "explanation": [
+        "`std::borrow::Cow<'a, str>` (**Clone on Write**) holds either a zero-copy `Cow::Borrowed(&'a str)` or a heap-allocated `Cow::Owned(String)`. You borrow for free in the common case and only allocate when you actually modify the string!"
+      ],
+      "syntaxLabel": "Cow<'a, str>",
+      "syntaxExample": "use std::borrow::Cow;\n\nfn normalize(s: &str) -> Cow<'_, str> {\n    if s.contains(' ') { Cow::Owned(s.replace(' ', \"_\")) }\n    else { Cow::Borrowed(s) }\n}",
+      "task": "Write `fn clean(s: &str) -> Cow<'_, str>` that returns `Cow::Borrowed(s)` if `s` has no `'!'`, or `Cow::Owned(s.replace('!', \"\"))` if it does. Print each result and whether it allocated (`matches!(res, Cow::Owned(_))`) for `\"hello\"` and `\"wow!\"`.",
+      "expectedDisplay": "hello (owned: false)\nwow (owned: true)",
+      "starterCode": "",
+      "hint": "Check `s.contains('!')` and use `matches!(out, Cow::Owned(_))`.",
+      "solution": "use std::borrow::Cow;\n\nfn clean(s: &str) -> Cow<'_, str> {\n    if s.contains('!') {\n        Cow::Owned(s.replace('!', \"\"))\n    } else {\n        Cow::Borrowed(s)\n    }\n}\n\nfn main() {\n    for input in [\"hello\", \"wow!\"] {\n        let out = clean(input);\n        let owned = matches!(out, Cow::Owned(_));\n        println!(\"{out} (owned: {owned})\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Cow::Borrowed", "message": "Return `Cow::Borrowed(...)` when no change is needed." },
+          { "pattern": "Cow::Owned", "message": "Return `Cow::Owned(...)` only when modifying." }
+        ],
+        "expectedStdout": "hello (owned: false)\nwow (owned: true)",
+        "successMessage": "`Cow` is a staple of high-performance Rust libraries!"
+      }
+    },
+    {
+      "id": "ch18-3",
+      "shortId": "18.3",
+      "title": "Match Guards & @ Bindings",
+      "explanation": [
+        "`match` arms can include extra `if` conditions (**match guards**) and capture matched range values with `name @ pattern`."
+      ],
+      "syntaxLabel": "Guards & @ bindings",
+      "syntaxExample": "match x {\n    n @ 1..=5 => println!(\"small: {n}\"),\n    n if n % 2 == 0 => println!(\"even: {n}\"),\n    _ => println!(\"other\"),\n}",
+      "task": "Classify `[3, 12, 15]` in a `match`: `n @ 1..=5 => \"small <n>\"`, `n if n % 2 == 0 => \"even <n>\"`, otherwise `\"other <n>\"`. Print the three lines.",
+      "expectedDisplay": "small 3\neven 12\nother 15",
+      "starterCode": "",
+      "hint": "Use `@` to bind the matched number in the `1..=5` arm, and an `if` guard on the second arm.",
+      "solution": "fn main() {\n    for x in [3, 12, 15] {\n        match x {\n            n @ 1..=5 => println!(\"small {n}\"),\n            n if n % 2 == 0 => println!(\"even {n}\"),\n            n => println!(\"other {n}\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "@", "message": "Use an `@` binding in the range arm." },
+          { "pattern": "if\\s+\\w+\\s*%", "regex": true, "message": "Use a match guard (`if ...`) for the even arm." }
+        ],
+        "expectedStdout": "small 3\neven 12\nother 15",
+        "successMessage": "Expressive pattern matching keeps complex branching rock-solid and readable."
+      }
+    },
+    {
+      "id": "ch18-4",
+      "shortId": "18.4",
+      "title": "Safe Abstractions Around unsafe",
+      "explanation": [
+        "Why can Rust write OS kernels and drivers? Because `unsafe { ... }` lets you opt into raw pointers (`*const T`, `*mut T`) or FFI in **tiny, auditable blocks**, while exposing a **100% safe** API to the rest of the codebase."
+      ],
+      "syntaxLabel": "Encapsulating unsafe",
+      "syntaxExample": "fn read_via_raw(x: &i32) -> i32 {\n    let ptr: *const i32 = x as *const i32;\n    // SAFETY: `ptr` comes from a valid shared reference `x`.\n    unsafe { *ptr }\n}",
+      "task": "Write a safe function `fn swap_vals(a: &mut i32, b: &mut i32)` that swaps `*a` and `*b` using `std::ptr::swap(a, b)` inside an `unsafe { ... }` block. Swap `x = 1` and `y = 9`, and print `x=9, y=1`.",
+      "expectedDisplay": "x=9, y=1",
+      "starterCode": "",
+      "hint": "`&mut i32` coerces automatically to `*mut i32` when passed to `std::ptr::swap(a, b)` inside `unsafe { ... }`.",
+      "solution": "fn swap_vals(a: &mut i32, b: &mut i32) {\n    // SAFETY: `a` and `b` are valid, non-overlapping mutable references.\n    unsafe {\n        std::ptr::swap(a, b);\n    }\n}\n\nfn main() {\n    let mut x = 1;\n    let mut y = 9;\n    swap_vals(&mut x, &mut y);\n    println!(\"x={x}, y={y}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "unsafe\\s*\\{", "regex": true, "message": "Wrap the raw pointer call in an `unsafe { ... }` block." },
+          { "pattern": "ptr::swap", "message": "Use `std::ptr::swap` inside the `unsafe` block." }
+        ],
+        "expectedStdout": "x=9, y=1",
+        "successMessage": "That's Rust's superpower: unsafe stays tiny and auditable, while 99% of your program is provably memory-safe!"
+      }
+    },
+    {
+      "id": "ch18-5",
+      "shortId": "18.5",
+      "title": "Write Your Own Macro (macro_rules!)",
+      "explanation": [
+        "Remember `!` on `println!` and `vec!` from Section 1? Macros expand into real Rust code **at compile time** — letting you support variable numbers of arguments (`$( ... ),*`) with zero runtime overhead!"
+      ],
+      "syntaxLabel": "Declarative macro",
+      "syntaxExample": "macro_rules! say {\n    ($($x:expr),*) => {\n        $( println!(\"{}\", $x); )*\n    };\n}",
+      "task": "Define `macro_rules! sum_all` that takes any comma-separated list of expressions `($($x:expr),*)` and expands to `0 $(+ $x)*`. Print `sum_all!(1, 2, 3, 4)` (`10`) and `sum_all!(10, 20)` (`30`) on two lines.",
+      "expectedDisplay": "10\n30",
+      "starterCode": "",
+      "hint": "Remember to wrap the expanded expression in `{ 0 $(+ $x)* }` so it behaves as a single expression.",
+      "solution": "macro_rules! sum_all {\n    ($($x:expr),*) => {{\n        0 $(+ $x)*\n    }};\n}\n\nfn main() {\n    println!(\"{}\", sum_all!(1, 2, 3, 4));\n    println!(\"{}\", sum_all!(10, 20));\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "macro_rules!\\s+sum_all", "regex": true, "message": "Define `macro_rules! sum_all`." },
+          { "pattern": "sum_all!", "message": "Invoke your `sum_all!` macro." }
+        ],
+        "expectedStdout": "10\n30",
+        "successMessage": "Full circle! You started with `println!` in Section 1 and now you're writing your own compile-time macros!"
+      }
+    },
+    {
+      "id": "ch18-6",
+      "shortId": "18.6",
+      "title": "Final Mastery Capstone: Typed In-Memory KV Store",
+      "explanation": [
+        "Bring everything together — structs, `HashMap`, custom `enum` errors, `Result`, `Display`, borrowing, and iterators!"
+      ],
+      "task": "Build `struct Store { data: HashMap<String, i32> }` and `enum StoreErr { NotFound(String) }` implementing `Display` (`\"key not found: <k>\"`). Add `new()`, `set(&mut self, k: &str, v: i32)`, and `get(&self, k: &str) -> Result<i32, StoreErr>`. Set `\"hp\" = 100`, read `\"hp\"` and `\"mp\"`, and print the two lines below.",
+      "expectedDisplay": "hp = 100\nERR: key not found: mp",
+      "starterCode": "",
+      "hint": "In `get`, map `self.data.get(k).copied().ok_or_else(|| StoreErr::NotFound(k.to_string()))`.",
+      "solution": "use std::collections::HashMap;\nuse std::fmt;\n\nenum StoreErr {\n    NotFound(String),\n}\n\nimpl fmt::Display for StoreErr {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            StoreErr::NotFound(k) => write!(f, \"key not found: {k}\"),\n        }\n    }\n}\n\nstruct Store {\n    data: HashMap<String, i32>,\n}\n\nimpl Store {\n    fn new() -> Self {\n        Self { data: HashMap::new() }\n    }\n\n    fn set(&mut self, k: &str, v: i32) {\n        self.data.insert(k.to_string(), v);\n    }\n\n    fn get(&self, k: &str) -> Result<i32, StoreErr> {\n        self.data\n            .get(k)\n            .copied()\n            .ok_or_else(|| StoreErr::NotFound(k.to_string()))\n    }\n}\n\nfn main() {\n    let mut store = Store::new();\n    store.set(\"hp\", 100);\n    for key in [\"hp\", \"mp\"] {\n        match store.get(key) {\n            Ok(v) => println!(\"{key} = {v}\"),\n            Err(e) => println!(\"ERR: {e}\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Store", "regex": true, "message": "Define `struct Store`." },
+          { "pattern": "enum\\s+StoreErr", "regex": true, "message": "Define `enum StoreErr`." },
+          { "pattern": "Display\\s+for\\s+StoreErr", "regex": true, "message": "Implement `Display` for `StoreErr`." }
+        ],
+        "expectedStdout": "hp = 100\nERR: key not found: mp",
+        "successMessage": "🎉 All 18 sections conquered! You know Rust from `fn main()` to lifetimes, concurrency, typestate, and macros!"
+      }
+    }
+  ]
+}

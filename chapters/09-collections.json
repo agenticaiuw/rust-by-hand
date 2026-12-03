@@ -1,0 +1,145 @@
+{
+  "number": 9,
+  "title": "Collections: Vec & HashMap",
+  "description": "Store growable lists with Vec<T> and key-value maps with HashMap<K, V>.",
+  "lessons": [
+    {
+      "id": "ch9-1",
+      "shortId": "9.1",
+      "title": "Growable Lists with Vec<T>",
+      "explanation": [
+        "Unlike fixed-size arrays, a `Vec<T>` (vector) can grow and shrink at runtime.",
+        "Create an empty vector with `Vec::new()` and append elements with `.push(val)`."
+      ],
+      "syntaxLabel": "Vec::new and push",
+      "syntaxExample": "let mut v: Vec<i32> = Vec::new();\nv.push(10);\nv.push(20);\nprintln!(\"{v:?}\");",
+      "task": "Create an empty mutable vector, push `3`, `6`, and `9` into it, then print its length and debug representation.",
+      "expectedDisplay": "len=3, items=[3, 6, 9]",
+      "starterCode": "",
+      "hint": "Use `.len()` and `{:?}` inside `println!`.",
+      "solution": "fn main() {\n    let mut nums = Vec::new();\n    nums.push(3);\n    nums.push(6);\n    nums.push(9);\n    println!(\"len={}, items={nums:?}\", nums.len());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Vec::new()", "message": "Create the vector with `Vec::new()`." },
+          { "pattern": ".push(", "message": "Add elements using `.push(...)`." }
+        ],
+        "expectedStdout": "len=3, items=[3, 6, 9]",
+        "successMessage": "`Vec<T>` is the workhorse collection of Rust!"
+      }
+    },
+    {
+      "id": "ch9-2",
+      "shortId": "9.2",
+      "title": "The vec! Macro & Mutating in a Loop",
+      "explanation": [
+        "Use `vec![a, b, c]` to build a vector with initial values.",
+        "Iterate mutably with `for item in &mut v` and dereference with `*item` to update each element in place."
+      ],
+      "syntaxLabel": "Mutable iteration",
+      "syntaxExample": "let mut v = vec![1, 2, 3];\nfor x in &mut v {\n    *x += 10;\n}",
+      "task": "Start with `vec![2, 4, 6, 8]`, double every element in place using a mutable `for` loop, and debug-print the vector.",
+      "expectedDisplay": "[4, 8, 12, 16]",
+      "starterCode": "",
+      "hint": "Borrow mutably with `&mut` in the `for` loop and use `*` to write through the reference.",
+      "solution": "fn main() {\n    let mut nums = vec![2, 4, 6, 8];\n    for n in &mut nums {\n        *n *= 2;\n    }\n    println!(\"{nums:?}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "vec![", "message": "Create the vector with the `vec![...]` macro." },
+          { "pattern": "&mut", "message": "Iterate mutably using `&mut`." }
+        ],
+        "expectedStdout": "[4, 8, 12, 16]",
+        "successMessage": "In-place vector mutation mastered!"
+      }
+    },
+    {
+      "id": "ch9-3",
+      "shortId": "9.3",
+      "title": "Safe Lookups with .get()",
+      "explanation": [
+        "Indexing with `v[99]` panics if out of bounds. Calling `v.get(idx)` safely returns an `Option<&T>` (`Some(&val)` or `None`)."
+      ],
+      "syntaxLabel": "Safe vector lookup",
+      "syntaxExample": "match names.get(5) {\n    Some(n) => println!(\"{n}\"),\n    None => println!(\"Out of bounds\"),\n}",
+      "task": "Create `vec![\"alpha\", \"beta\"]`. Write a lookup using `.get(...)` for index `1` and index `5`, printing `Found: beta` on line 1 and `Missing` on line 2.",
+      "expectedDisplay": "Found: beta\nMissing",
+      "starterCode": "",
+      "hint": "Loop over `[1, 5]` (or write a small helper function) and `match` on `items.get(i)`.",
+      "solution": "fn main() {\n    let items = vec![\"alpha\", \"beta\"];\n    for idx in [1, 5] {\n        match items.get(idx) {\n            Some(val) => println!(\"Found: {val}\"),\n            None => println!(\"Missing\"),\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".get(", "message": "Use `.get(...)` instead of raw indexing." }
+        ],
+        "expectedStdout": "Found: beta\nMissing",
+        "successMessage": "Zero out-of-bounds panics!"
+      }
+    },
+    {
+      "id": "ch9-4",
+      "shortId": "9.4",
+      "title": "Key-Value Maps with HashMap",
+      "explanation": [
+        "`HashMap<K, V>` maps keys to values. Import it with `use std::collections::HashMap;`.",
+        "Insert with `.insert(k, v)` and look up with `.get(&k)` (which returns `Option<&V>`)."
+      ],
+      "syntaxLabel": "HashMap basics",
+      "syntaxExample": "use std::collections::HashMap;\n\nlet mut scores = HashMap::new();\nscores.insert(\"Blue\", 10);\nprintln!(\"{:?}\", scores.get(\"Blue\"));",
+      "task": "Create a `HashMap` storing `\"rust\" -> 2015` and `\"python\" -> 1991`. Look up `\"rust\"` with `.get(...)` and print `Rust launched in 2015`.",
+      "expectedDisplay": "Rust launched in 2015",
+      "starterCode": "",
+      "hint": "Import `std::collections::HashMap`, insert both entries, and handle the `Option` from `.get(\"rust\")` with `if let` or `match`.",
+      "solution": "use std::collections::HashMap;\n\nfn main() {\n    let mut years = HashMap::new();\n    years.insert(\"rust\", 2015);\n    years.insert(\"python\", 1991);\n    if let Some(y) = years.get(\"rust\") {\n        println!(\"Rust launched in {y}\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "HashMap", "message": "Use `std::collections::HashMap`." },
+          { "pattern": ".insert(", "message": "Add entries with `.insert(...)`." }
+        ],
+        "expectedStdout": "Rust launched in 2015",
+        "successMessage": "`HashMap` unlocked!"
+      }
+    },
+    {
+      "id": "ch9-5",
+      "shortId": "9.5",
+      "title": "The Entry API (.entry().or_insert())",
+      "explanation": [
+        "`.entry(key).or_insert(default)` inserts `default` only if `key` is absent, and returns a `&mut V` to the value either way — ideal for counting!"
+      ],
+      "syntaxLabel": "Counting with entry()",
+      "syntaxExample": "let count = map.entry(word).or_insert(0);\n*count += 1;",
+      "task": "Count occurrences in `[\"a\", \"b\", \"a\", \"c\", \"a\", \"b\"]` using `.entry(...).or_insert(0)`. Print the counts for `a`, `b`, and `c` in order.",
+      "expectedDisplay": "a: 3\nb: 2\nc: 1",
+      "starterCode": "",
+      "hint": "Remember `.or_insert(0)` returns a mutable reference (`&mut i32`), so increment it with `*count += 1;`.",
+      "solution": "use std::collections::HashMap;\n\nfn main() {\n    let items = [\"a\", \"b\", \"a\", \"c\", \"a\", \"b\"];\n    let mut counts = HashMap::new();\n    for item in items {\n        let c = counts.entry(item).or_insert(0);\n        *c += 1;\n    }\n    for key in [\"a\", \"b\", \"c\"] {\n        println!(\"{key}: {}\", counts[key]);\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": ".entry(", "message": "Use `.entry(...)`." },
+          { "pattern": ".or_insert(", "message": "Use `.or_insert(...)`." }
+        ],
+        "expectedStdout": "a: 3\nb: 2\nc: 1",
+        "successMessage": "The Entry API is one of Rust's cleanest standard-library ergonomics wins!"
+      }
+    },
+    {
+      "id": "ch9-6",
+      "shortId": "9.6",
+      "title": "Section 9 Mini-Challenge: Word Counter",
+      "explanation": [
+        "Split text into whitespace-separated words with `.split_whitespace()` and count them with a `HashMap`."
+      ],
+      "task": "Count word frequencies in `\"rust is fast and rust is safe\"`, then print the counts for `rust`, `is`, and `safe` on three lines.",
+      "expectedDisplay": "rust=2\nis=2\nsafe=1",
+      "starterCode": "",
+      "hint": "Iterate `for word in text.split_whitespace()`, update your `HashMap` via `.entry(word).or_insert(0)`, then print the three target words.",
+      "solution": "use std::collections::HashMap;\n\nfn main() {\n    let text = \"rust is fast and rust is safe\";\n    let mut freq = HashMap::new();\n    for word in text.split_whitespace() {\n        *freq.entry(word).or_insert(0) += 1;\n    }\n    for w in [\"rust\", \"is\", \"safe\"] {\n        println!(\"{w}={}\", freq[w]);\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "split_whitespace", "message": "Split the string with `.split_whitespace()`." },
+          { "pattern": "HashMap", "message": "Store counts in a `HashMap`." }
+        ],
+        "expectedStdout": "rust=2\nis=2\nsafe=1",
+        "successMessage": "Section 9 complete! `Vec` and `HashMap` are now in your toolkit."
+      }
+    }
+  ]
+}

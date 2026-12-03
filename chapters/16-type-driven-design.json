@@ -1,0 +1,143 @@
+{
+  "number": 16,
+  "title": "Type-Driven Design & Typestate",
+  "description": "Use Rust's type system to make entire categories of logic bugs impossible to compile — zero runtime cost.",
+  "lessons": [
+    {
+      "id": "ch16-1",
+      "shortId": "16.1",
+      "title": "The Newtype Pattern (Unit Safety for Free)",
+      "explanation": [
+        "NASA famously lost a Mars orbiter from mixing metric and imperial numbers. In Rust, wrapping a primitive in a tuple struct (`struct Meters(f64);`) creates a distinct compile-time type with **zero memory overhead** — mixing up `Meters` and `Seconds` won't even compile!"
+      ],
+      "syntaxLabel": "Zero-cost newtypes",
+      "syntaxExample": "struct Meters(f64);\nstruct Seconds(f64);\n\nfn speed(d: Meters, t: Seconds) -> f64 {\n    d.0 / t.0\n}",
+      "task": "Define `struct Miles(f64)` and `struct Km(f64)`, and `fn to_km(m: Miles) -> Km` (`m.0 * 1.609`). Convert `Miles(10.0)` and print `10.0 mi = 16.09 km`.",
+      "expectedDisplay": "10.0 mi = 16.09 km",
+      "starterCode": "",
+      "hint": "Access the wrapped float with `.0` and format to 1 and 2 decimal places respectively.",
+      "solution": "struct Miles(f64);\nstruct Km(f64);\n\nfn to_km(m: Miles) -> Km {\n    Km(m.0 * 1.609)\n}\n\nfn main() {\n    let d = Miles(10.0);\n    let km = to_km(Miles(d.0));\n    println!(\"{:.1} mi = {:.2} km\", d.0, km.0);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "struct\\s+Miles\\s*\\(\\s*f64\\s*\\)", "regex": true, "message": "Define tuple struct `struct Miles(f64);`." },
+          { "pattern": "struct\\s+Km\\s*\\(\\s*f64\\s*\\)", "regex": true, "message": "Define tuple struct `struct Km(f64);`." }
+        ],
+        "expectedStdout": "10.0 mi = 16.09 km",
+        "successMessage": "Type-safe units at zero runtime cost — compiled down to plain floats!"
+      }
+    },
+    {
+      "id": "ch16-2",
+      "shortId": "16.2",
+      "title": "Make Invalid States Unrepresentable",
+      "explanation": [
+        "In other languages, people often model state with loose booleans (`is_loading`, `has_error`, `data: null`), allowing impossible combinations like `is_loading=true` AND `has_error=true`.",
+        "In Rust, an `enum` makes each state carry **only the data valid in that state** — impossible states literally cannot exist!"
+      ],
+      "syntaxLabel": "State enum",
+      "syntaxExample": "enum FetchState {\n    Loading,\n    Ready(String),\n    Failed(u16),\n}",
+      "task": "Define `enum Job { Pending, Running { pct: u8 }, Done(String) }` with a `status(&self) -> String` method. Print statuses for `Pending` (`\"Waiting\"`), `Running { pct: 60 }` (`\"60% complete\"`), and `Done(\"ok\")` (`\"Done: ok\"`).",
+      "expectedDisplay": "Waiting\n60% complete\nDone: ok",
+      "starterCode": "",
+      "hint": "Match each variant in `status(&self)` and use `format!(...)` where needed.",
+      "solution": "enum Job {\n    Pending,\n    Running { pct: u8 },\n    Done(String),\n}\n\nimpl Job {\n    fn status(&self) -> String {\n        match self {\n            Job::Pending => String::from(\"Waiting\"),\n            Job::Running { pct } => format!(\"{pct}% complete\"),\n            Job::Done(msg) => format!(\"Done: {msg}\"),\n        }\n    }\n}\n\nfn main() {\n    let jobs = [\n        Job::Pending,\n        Job::Running { pct: 60 },\n        Job::Done(String::from(\"ok\")),\n    ];\n    for j in &jobs {\n        println!(\"{}\", j.status());\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "enum\\s+Job", "regex": true, "message": "Define `enum Job`." },
+          { "pattern": "Running\\s*\\{", "regex": true, "message": "Use a struct-like enum variant `Running { pct: u8 }`." }
+        ],
+        "expectedStdout": "Waiting\n60% complete\nDone: ok",
+        "successMessage": "Making invalid states unrepresentable eliminates huge classes of runtime bugs!"
+      }
+    },
+    {
+      "id": "ch16-3",
+      "shortId": "16.3",
+      "title": "Consuming self: Single-Use Resources",
+      "explanation": [
+        "Notice the difference between `&self` (borrow) and `self` (take ownership)! A method taking `self` **consumes** the value — the compiler guarantees nobody can accidentally use it a second time!"
+      ],
+      "syntaxLabel": "One-shot token",
+      "syntaxExample": "struct Ticket { id: u32 }\nimpl Ticket {\n    fn redeem(self) {\n        println!(\"Redeemed #{}\", self.id);\n    } // Ticket is consumed here — calling redeem() twice won't compile!\n}",
+      "task": "Define `struct OneTimeCode { code: u32 }` with `fn consume(self) -> u32` that consumes `self` and returns `self.code`. Create code `777`, consume it, and print `Used code: 777`.",
+      "expectedDisplay": "Used code: 777",
+      "starterCode": "",
+      "hint": "Take `self` by value (no `&`) in `consume(self) -> u32`.",
+      "solution": "struct OneTimeCode {\n    code: u32,\n}\n\nimpl OneTimeCode {\n    fn consume(self) -> u32 {\n        self.code\n    }\n}\n\nfn main() {\n    let token = OneTimeCode { code: 777 };\n    let used = token.consume();\n    println!(\"Used code: {used}\");\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+consume\\s*\\(\\s*self\\s*\\)", "regex": true, "message": "Take `self` by value in `fn consume(self)`." }
+        ],
+        "expectedStdout": "Used code: 777",
+        "successMessage": "Move semantics let you enforce protocol rules (like single-use tokens or closed files) at compile time!"
+      }
+    },
+    {
+      "id": "ch16-4",
+      "shortId": "16.4",
+      "title": "The Typestate Pattern (Compile-Time Transitions)",
+      "explanation": [
+        "Combine consuming `self` with distinct state structs (`Draft` → `Published`)! Only `Draft` has `.publish(self) -> Published`, and only `Published` has `.url(&self)`. Trying to read the URL of a draft or publish twice is a **compile error**!"
+      ],
+      "syntaxLabel": "Typestate transition",
+      "syntaxExample": "struct Draft { title: String }\nstruct Published { title: String }\n\nimpl Draft {\n    fn publish(self) -> Published { Published { title: self.title } }\n}",
+      "task": "Create `DraftPost { title: String }` (with `publish(self) -> PublishedPost`) and `PublishedPost { title: String }` (with `headline(&self) -> String` returning `\"LIVE: <title>\"`). Transition a draft titled `\"Rust 101\"` to published and print its headline.",
+      "expectedDisplay": "LIVE: Rust 101",
+      "starterCode": "",
+      "hint": "`publish(self)` moves `self.title` straight into `PublishedPost` — zero cloning!",
+      "solution": "struct DraftPost {\n    title: String,\n}\n\nstruct PublishedPost {\n    title: String,\n}\n\nimpl DraftPost {\n    fn publish(self) -> PublishedPost {\n        PublishedPost { title: self.title }\n    }\n}\n\nimpl PublishedPost {\n    fn headline(&self) -> String {\n        format!(\"LIVE: {}\", self.title)\n    }\n}\n\nfn main() {\n    let draft = DraftPost { title: String::from(\"Rust 101\") };\n    let live = draft.publish();\n    println!(\"{}\", live.headline());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "fn\\s+publish\\s*\\(\\s*self\\s*\\)\\s*->\\s*PublishedPost", "regex": true, "message": "Transition `DraftPost` to `PublishedPost` via `publish(self) -> PublishedPost`." }
+        ],
+        "expectedStdout": "LIVE: Rust 101",
+        "successMessage": "Typestate is one of Rust's coolest superpowers — invalid transitions don't even compile!"
+      }
+    },
+    {
+      "id": "ch16-5",
+      "shortId": "16.5",
+      "title": "Idiomatic Conversions with From & Into",
+      "explanation": [
+        "Implementing `From<A> for B` automatically gives you `B::from(a)` **and** `a.into()` for free! It's how Rust libraries accept flexible input types cleanly."
+      ],
+      "syntaxLabel": "Implementing From",
+      "syntaxExample": "struct UserId(u64);\nimpl From<u64> for UserId {\n    fn from(id: u64) -> Self { UserId(id) }\n}\n// let u: UserId = 42u64.into();",
+      "task": "Define `struct Celsius(f64)` and `struct Fahrenheit(f64)`. Implement `From<Celsius> for Fahrenheit` (`c.0 * 1.8 + 32.0`). Convert `Celsius(100.0)` using `.into()` and print `212.0F`.",
+      "expectedDisplay": "212.0F",
+      "starterCode": "",
+      "hint": "Annotate `let f: Fahrenheit = Celsius(100.0).into();` so Rust knows the target type.",
+      "solution": "struct Celsius(f64);\nstruct Fahrenheit(f64);\n\nimpl From<Celsius> for Fahrenheit {\n    fn from(c: Celsius) -> Self {\n        Fahrenheit(c.0 * 1.8 + 32.0)\n    }\n}\n\nfn main() {\n    let f: Fahrenheit = Celsius(100.0).into();\n    println!(\"{:.1}F\", f.0);\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "impl\\s+From<Celsius>\\s+for\\s+Fahrenheit", "regex": true, "message": "Implement `From<Celsius> for Fahrenheit`." },
+          { "pattern": ".into()", "message": "Convert using `.into()`." }
+        ],
+        "expectedStdout": "212.0F",
+        "successMessage": "Implement `From`, get `Into` for free — and `?` even uses `From` automatically for error conversions!"
+      }
+    },
+    {
+      "id": "ch16-6",
+      "shortId": "16.6",
+      "title": "Section 16 Challenge: Compile-Time Door<State>",
+      "explanation": [
+        "Use `std::marker::PhantomData<State>` (a zero-sized type!) to parameterize a single `Door<State>` struct over marker types `Locked` and `Unlocked`."
+      ],
+      "task": "Define empty marker structs `Locked` and `Unlocked`, and `struct Door<State> { name: &'static str, _state: PhantomData<State> }`. Implement `Door::<Locked>::new(name)` + `unlock(self) -> Door<Unlocked>`, and `Door::<Unlocked>::open(&self)` printing `Opened <name>`. Unlock and open `\"Vault\"`.",
+      "expectedDisplay": "Opened Vault",
+      "starterCode": "",
+      "hint": "Write separate `impl Door<Locked>` and `impl Door<Unlocked>` blocks — each state gets ONLY the methods legal in that state!",
+      "solution": "use std::marker::PhantomData;\n\nstruct Locked;\nstruct Unlocked;\n\nstruct Door<State> {\n    name: &'static str,\n    _state: PhantomData<State>,\n}\n\nimpl Door<Locked> {\n    fn new(name: &'static str) -> Self {\n        Self { name, _state: PhantomData }\n    }\n\n    fn unlock(self) -> Door<Unlocked> {\n        Door { name: self.name, _state: PhantomData }\n    }\n}\n\nimpl Door<Unlocked> {\n    fn open(&self) {\n        println!(\"Opened {}\", self.name);\n    }\n}\n\nfn main() {\n    let door = Door::<Locked>::new(\"Vault\");\n    let unlocked = door.unlock();\n    unlocked.open();\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "PhantomData", "message": "Use `std::marker::PhantomData<State>`." },
+          { "pattern": "impl\\s+Door<Locked>", "regex": true, "message": "Add an `impl Door<Locked>` block." },
+          { "pattern": "impl\\s+Door<Unlocked>", "regex": true, "message": "Add an `impl Door<Unlocked>` block." }
+        ],
+        "expectedStdout": "Opened Vault",
+        "successMessage": "Section 16 complete! Zero-sized `PhantomData` typestate is peak Rust engineering!"
+      }
+    }
+  ]
+}

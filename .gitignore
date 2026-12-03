@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+.cargo_sandbox/target/
+.cargo_sandbox/src/*
+!.cargo_sandbox/src/main.rs

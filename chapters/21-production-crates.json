@@ -1,0 +1,234 @@
+{
+  "number": 21,
+  "title": "Production Crates: serde & thiserror",
+  "description": "Use real Cargo crates from crates.io — serde, serde_json, and thiserror — the exact libraries powering real Rust APIs and CLIs.",
+  "lessons": [
+    {
+      "id": "ch21-1",
+      "shortId": "21.1",
+      "title": "Cargo.toml & JSON Serialization (serde)",
+      "explanation": [
+        "Real Rust projects manage dependencies in `Cargo.toml` (check the **`Cargo.toml`** tab above!).",
+        "`serde` is Rust's universal serialization crate: add `#[derive(Serialize)]` to any struct and `serde_json::to_string(&val)` turns it into JSON at compile-time-generated speed — zero reflection!"
+      ],
+      "syntaxLabel": "Deriving Serialize",
+      "syntaxExample": "use serde::Serialize;\n\n#[derive(Serialize)]\nstruct User { id: u32, active: bool }\n// let json = serde_json::to_string(&u).unwrap();",
+      "task": "Define `struct Metric { name: &'static str, ms: u32 }` with `#[derive(Serialize)]`. Serialize `Metric { name: \"compile\", ms: 42 }` with `serde_json::to_string` and print the JSON.",
+      "expectedDisplay": "{\"name\":\"compile\",\"ms\":42}",
+      "mode": "cargo",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "use serde::Serialize;\n\n// Derive Serialize on Metric and print its JSON with serde_json::to_string\nfn main() {\n\n}\n"
+        },
+        {
+          "name": "Cargo.toml",
+          "readOnly": true,
+          "starterCode": "[package]\nname = \"rust_by_hand_sandbox\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\nthiserror = \"2\"\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"macros\", \"sync\", \"time\"] }\n"
+        }
+      ],
+      "hint": "Put `#[derive(Serialize)]` above `struct Metric` and call `serde_json::to_string(&m).unwrap()`.",
+      "solution": {
+        "src/main.rs": "use serde::Serialize;\n\n#[derive(Serialize)]\nstruct Metric {\n    name: &'static str,\n    ms: u32,\n}\n\nfn main() {\n    let m = Metric { name: \"compile\", ms: 42 };\n    let json = serde_json::to_string(&m).unwrap();\n    println!(\"{json}\");\n}"
+      },
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Serialize", "message": "Derive `Serialize` from `serde`." },
+          { "pattern": "serde_json::to_string", "message": "Serialize to JSON with `serde_json::to_string`." }
+        ],
+        "expectedStdout": "{\"name\":\"compile\",\"ms\":42}",
+        "successMessage": "Compile-time macro codegen with `serde` — faster than reflection-based serializers in Java/Go/Python!"
+      }
+    },
+    {
+      "id": "ch21-2",
+      "shortId": "21.2",
+      "title": "Parsing JSON into Typed Structs (Deserialize)",
+      "explanation": [
+        "Derive `Deserialize` and call `serde_json::from_str::<MyType>(raw)` to parse raw JSON straight into strongly typed Rust structs — with automatic validation of field names and types!"
+      ],
+      "syntaxLabel": "Deserializing JSON",
+      "syntaxExample": "use serde::Deserialize;\n\n#[derive(Deserialize)]\nstruct Port { port: u16 }\nlet p: Port = serde_json::from_str(r#\"{\"port\":8080}\"#).unwrap();",
+      "task": "Parse the raw JSON `r#\"{\"host\":\"api.example.com\",\"port\":443}\"#` into `struct Endpoint { host: String, port: u16 }` using `serde_json::from_str`, and print `https://api.example.com:443`.",
+      "expectedDisplay": "https://api.example.com:443",
+      "mode": "cargo",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "use serde::Deserialize;\n\nfn main() {\n    let raw = r#\"{\"host\":\"api.example.com\",\"port\":443}\"#;\n    // Deserialize into Endpoint and print https://<host>:<port>\n}\n"
+        },
+        {
+          "name": "Cargo.toml",
+          "readOnly": true,
+          "starterCode": "[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n"
+        }
+      ],
+      "hint": "Annotate `let ep: Endpoint = serde_json::from_str(raw).unwrap();`.",
+      "solution": {
+        "src/main.rs": "use serde::Deserialize;\n\n#[derive(Deserialize)]\nstruct Endpoint {\n    host: String,\n    port: u16,\n}\n\nfn main() {\n    let raw = r#\"{\"host\":\"api.example.com\",\"port\":443}\"#;\n    let ep: Endpoint = serde_json::from_str(raw).unwrap();\n    println!(\"https://{}:{}\", ep.host, ep.port);\n}"
+      },
+      "check": {
+        "codeMustContain": [
+          { "pattern": "Deserialize", "message": "Derive `Deserialize` on `Endpoint`." },
+          { "pattern": "serde_json::from_str", "message": "Parse the JSON string with `serde_json::from_str`." }
+        ],
+        "expectedStdout": "https://api.example.com:443",
+        "successMessage": "Invalid types or missing required fields are caught immediately at the boundary!"
+      }
+    },
+    {
+      "id": "ch21-3",
+      "shortId": "21.3",
+      "title": "Real-World APIs: #[serde(rename_all)] & #[serde(default)]",
+      "explanation": [
+        "External JSON APIs often use `camelCase` keys and optional fields, while Rust uses `snake_case`. `serde` attributes bridge them effortlessly:"
+      ],
+      "bullets": [
+        "`#[serde(rename_all = \"camelCase\")]` maps `max_retries` ↔ `\"maxRetries\"`",
+        "`#[serde(default)]` falls back to `Default::default()` (e.g., `false` or `0`) if a field is omitted"
+      ],
+      "syntaxLabel": "serde attributes",
+      "syntaxExample": "#[derive(Deserialize)]\n#[serde(rename_all = \"camelCase\")]\nstruct Opts {\n    user_id: u32,\n    #[serde(default)]\n    is_admin: bool,\n}",
+      "task": "Parse `r#\"{\"apiKey\":\"secret123\"}\"#` into `struct ClientCfg { api_key: String, debug: bool }` using `#[serde(rename_all = \"camelCase\")]` and `#[serde(default)]` on `debug`. Print `key=secret123, debug=false`.",
+      "expectedDisplay": "key=secret123, debug=false",
+      "mode": "cargo",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "use serde::Deserialize;\n\nfn main() {\n    let raw = r#\"{\"apiKey\":\"secret123\"}\"#;\n    // Deserialize into ClientCfg and print \"key=secret123, debug=false\"\n}\n"
+        },
+        {
+          "name": "Cargo.toml",
+          "readOnly": true,
+          "starterCode": "[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n"
+        }
+      ],
+      "hint": "Put `#[serde(rename_all = \"camelCase\")]` on the struct and `#[serde(default)]` directly above `debug: bool`.",
+      "solution": {
+        "src/main.rs": "use serde::Deserialize;\n\n#[derive(Deserialize)]\n#[serde(rename_all = \"camelCase\")]\nstruct ClientCfg {\n    api_key: String,\n    #[serde(default)]\n    debug: bool,\n}\n\nfn main() {\n    let raw = r#\"{\"apiKey\":\"secret123\"}\"#;\n    let cfg: ClientCfg = serde_json::from_str(raw).unwrap();\n    println!(\"key={}, debug={}\", cfg.api_key, cfg.debug);\n}"
+      },
+      "check": {
+        "codeMustContain": [
+          { "pattern": "rename_all", "message": "Use `#[serde(rename_all = \"camelCase\")]`." },
+          { "pattern": "default", "message": "Use `#[serde(default)]` on `debug`." }
+        ],
+        "expectedStdout": "key=secret123, debug=false",
+        "successMessage": "Idiomatic `snake_case` in Rust, clean `camelCase` on the wire!"
+      }
+    },
+    {
+      "id": "ch21-4",
+      "shortId": "21.4",
+      "title": "Tagged JSON Enums (Webhook / Event Payloads)",
+      "explanation": [
+        "`#[serde(tag = \"type\")]` maps a JSON discriminator field like `{\"type\":\"Login\",\"user\":\"ava\"}` directly into a typed Rust `enum` variant — eliminating messy `if payload.type == ...` chains!"
+      ],
+      "syntaxLabel": "Internally tagged enum",
+      "syntaxExample": "#[derive(Deserialize)]\n#[serde(tag = \"type\")]\nenum Event {\n    Ping,\n    Login { user: String },\n}",
+      "task": "Define `#[derive(Deserialize)] #[serde(tag = \"type\")] enum Event { Ping, Purchase { item: String, cents: u32 } }`. Parse `r#\"{\"type\":\"Purchase\",\"item\":\"Book\",\"cents\":1500}\"#`, match it, and print `Bought Book for 1500c`.",
+      "expectedDisplay": "Bought Book for 1500c",
+      "mode": "cargo",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "use serde::Deserialize;\n\nfn main() {\n    let raw = r#\"{\"type\":\"Purchase\",\"item\":\"Book\",\"cents\":1500}\"#;\n    // Deserialize into Event, match on it, and print \"Bought Book for 1500c\"\n}\n"
+        },
+        {
+          "name": "Cargo.toml",
+          "readOnly": true,
+          "starterCode": "[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\n"
+        }
+      ],
+      "hint": "Match `Event::Purchase { item, cents } => println!(\"Bought {item} for {cents}c\")`.",
+      "solution": {
+        "src/main.rs": "use serde::Deserialize;\n\n#[derive(Deserialize)]\n#[serde(tag = \"type\")]\nenum Event {\n    Ping,\n    Purchase { item: String, cents: u32 },\n}\n\nfn main() {\n    let raw = r#\"{\"type\":\"Purchase\",\"item\":\"Book\",\"cents\":1500}\"#;\n    let ev: Event = serde_json::from_str(raw).unwrap();\n    match ev {\n        Event::Ping => println!(\"Ping\"),\n        Event::Purchase { item, cents } => println!(\"Bought {item} for {cents}c\"),\n    }\n}"
+      },
+      "check": {
+        "codeMustContain": [
+          { "pattern": "tag = \"type\"", "message": "Use `#[serde(tag = \"type\")]` on `enum Event`." },
+          { "pattern": "enum\\s+Event", "regex": true, "message": "Define `enum Event`." }
+        ],
+        "expectedStdout": "Bought Book for 1500c",
+        "successMessage": "Tagged JSON enums are a superpower for webhooks, RPCs, and event pipelines!"
+      }
+    },
+    {
+      "id": "ch21-5",
+      "shortId": "21.5",
+      "title": "Production Error Types with thiserror",
+      "explanation": [
+        "In production Rust, libraries and services define structured error enums using the `thiserror` crate — `#[derive(Debug, Error)]` auto-generates `Display`, `std::error::Error`, and `From` conversions (`#[from]`) so `?` works across different error crates!"
+      ],
+      "syntaxLabel": "thiserror enum",
+      "syntaxExample": "use thiserror::Error;\n\n#[derive(Debug, Error)]\nenum AppErr {\n    #[error(\"bad json: {0}\")]\n    Json(#[from] serde_json::Error),\n    #[error(\"port {0} is reserved\")]\n    ReservedPort(u16),\n}",
+      "task": "Define `#[derive(Debug, Error)] enum LoadErr` with `Json(#[from] serde_json::Error)` (`\"invalid json\"`) and `InvalidPort(u16)` (`\"invalid port: {0}\"`). Write `fn load_port(raw: &str) -> Result<u16, LoadErr>` parsing `serde_json::from_str::<u16>(raw)?` and rejecting `0` with `Err(LoadErr::InvalidPort(0))`. Test `\"8080\"`, `\"0\"`, and `\"bad\"`.",
+      "expectedDisplay": "OK: 8080\nERR: invalid port: 0\nERR: invalid json",
+      "mode": "cargo",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "use thiserror::Error;\n\n// Define LoadErr with #[derive(Debug, Error)] and fn load_port\n\nfn main() {\n    for raw in [\"8080\", \"0\", \"bad\"] {\n        match load_port(raw) {\n            Ok(p) => println!(\"OK: {p}\"),\n            Err(e) => println!(\"ERR: {e}\"),\n        }\n    }\n}\n"
+        },
+        {
+          "name": "Cargo.toml",
+          "readOnly": true,
+          "starterCode": "[dependencies]\nserde_json = \"1\"\nthiserror = \"2\"\n"
+        }
+      ],
+      "hint": "Because of `#[from] serde_json::Error`, calling `serde_json::from_str::<u16>(raw)?` converts directly into `LoadErr::Json`!",
+      "solution": {
+        "src/main.rs": "use thiserror::Error;\n\n#[derive(Debug, Error)]\nenum LoadErr {\n    #[error(\"invalid json\")]\n    Json(#[from] serde_json::Error),\n    #[error(\"invalid port: {0}\")]\n    InvalidPort(u16),\n}\n\nfn load_port(raw: &str) -> Result<u16, LoadErr> {\n    let port: u16 = serde_json::from_str(raw)?;\n    if port == 0 {\n        return Err(LoadErr::InvalidPort(port));\n    }\n    Ok(port)\n}\n\nfn main() {\n    for raw in [\"8080\", \"0\", \"bad\"] {\n        match load_port(raw) {\n            Ok(p) => println!(\"OK: {p}\"),\n            Err(e) => println!(\"ERR: {e}\"),\n        }\n    }\n}"
+      },
+      "check": {
+        "codeMustContain": [
+          { "pattern": "thiserror::Error", "message": "Import `thiserror::Error`." },
+          { "pattern": "#[from]", "message": "Use `#[from]` so `?` auto-converts `serde_json::Error`." }
+        ],
+        "expectedStdout": "OK: 8080\nERR: invalid port: 0\nERR: invalid json",
+        "successMessage": "`thiserror` + `?` is the gold standard for production Rust error handling!"
+      }
+    },
+    {
+      "id": "ch21-6",
+      "shortId": "21.6",
+      "title": "Section 21 Challenge: Multi-File JSON Config Loader",
+      "explanation": [
+        "Combine multi-file modules, `serde`, and `thiserror` — just like a real production Rust service's `config.rs`!"
+      ],
+      "task": "In `src/config.rs`, export `pub struct AppConfig { pub app: String, pub workers: u32 }` (`Deserialize`), `pub enum ConfigErr` (`thiserror::Error` with `Json(#[from] serde_json::Error)` and `ZeroWorkers` displaying `\"workers must be > 0\"`), and `pub fn from_json(raw: &str) -> Result<AppConfig, ConfigErr>`. Run `src/main.rs` to verify both valid and invalid configs.",
+      "expectedDisplay": "Loaded billing with 4 workers\nConfig error: workers must be > 0",
+      "mode": "cargo",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod config;\n\nfn main() {\n    let good = r#\"{\"app\":\"billing\",\"workers\":4}\"#;\n    let bad = r#\"{\"app\":\"billing\",\"workers\":0}\"#;\n\n    for raw in [good, bad] {\n        match config::from_json(raw) {\n            Ok(c) => println!(\"Loaded {} with {} workers\", c.app, c.workers),\n            Err(e) => println!(\"Config error: {e}\"),\n        }\n    }\n}\n"
+        },
+        {
+          "name": "src/config.rs",
+          "starterCode": "use serde::Deserialize;\nuse thiserror::Error;\n\n// Define pub struct AppConfig, pub enum ConfigErr, and pub fn from_json\n"
+        },
+        {
+          "name": "Cargo.toml",
+          "readOnly": true,
+          "starterCode": "[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\nthiserror = \"2\"\n"
+        }
+      ],
+      "hint": "Parse with `let cfg: AppConfig = serde_json::from_str(raw)?;`, reject `cfg.workers == 0` with `Err(ConfigErr::ZeroWorkers)`, else `Ok(cfg)`.",
+      "solution": {
+        "src/main.rs": "mod config;\n\nfn main() {\n    let good = r#\"{\"app\":\"billing\",\"workers\":4}\"#;\n    let bad = r#\"{\"app\":\"billing\",\"workers\":0}\"#;\n\n    for raw in [good, bad] {\n        match config::from_json(raw) {\n            Ok(c) => println!(\"Loaded {} with {} workers\", c.app, c.workers),\n            Err(e) => println!(\"Config error: {e}\"),\n        }\n    }\n}",
+        "src/config.rs": "use serde::Deserialize;\nuse thiserror::Error;\n\n#[derive(Deserialize)]\npub struct AppConfig {\n    pub app: String,\n    pub workers: u32,\n}\n\n#[derive(Debug, Error)]\npub enum ConfigErr {\n    #[error(\"invalid json: {0}\")]\n    Json(#[from] serde_json::Error),\n    #[error(\"workers must be > 0\")]\n    ZeroWorkers,\n}\n\npub fn from_json(raw: &str) -> Result<AppConfig, ConfigErr> {\n    let cfg: AppConfig = serde_json::from_str(raw)?;\n    if cfg.workers == 0 {\n        return Err(ConfigErr::ZeroWorkers);\n    }\n    Ok(cfg)\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/config.rs": [
+            { "pattern": "pub\\s+struct\\s+AppConfig", "regex": true, "message": "Export `pub struct AppConfig` in `src/config.rs`." },
+            { "pattern": "thiserror::Error", "message": "Use `thiserror::Error` in `src/config.rs`." },
+            { "pattern": "pub\\s+fn\\s+from_json", "regex": true, "message": "Export `pub fn from_json` in `src/config.rs`." }
+          ]
+        },
+        "expectedStdout": "Loaded billing with 4 workers\nConfig error: workers must be > 0",
+        "successMessage": "Section 21 complete! That's literally how real Rust services parse and validate config."
+      }
+    }
+  ]
+}

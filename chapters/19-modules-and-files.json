@@ -1,0 +1,240 @@
+{
+  "number": 19,
+  "title": "Scaling Across Files & Modules",
+  "description": "Organize real Rust projects across multiple files using mod, pub visibility, crate:: paths, encapsulation, and pub use.",
+  "lessons": [
+    {
+      "id": "ch19-1",
+      "shortId": "19.1",
+      "title": "Modules & pub Visibility (Private by Default)",
+      "explanation": [
+        "Every item inside a Rust `mod` (functions, structs, struct fields) is **private by default** — you explicitly opt in to exposing an API with `pub`."
+      ],
+      "syntaxLabel": "Inline module",
+      "syntaxExample": "mod billing {\n    pub fn total(a: i32, b: i32) -> i32 { a + b }\n}\n// called as: billing::total(3, 4)",
+      "task": "Run the starter code to see Rust's privacy error, then expose `greet` inside `mod greetings` using `pub` so it prints `Welcome to multi-file Rust!`.",
+      "expectedDisplay": "Welcome to multi-file Rust!",
+      "starterCode": "mod greetings {\n    fn greet() -> &'static str {\n        \"Welcome to multi-file Rust!\"\n    }\n}\n\nfn main() {\n    println!(\"{}\", greetings::greet());\n}\n",
+      "hint": "Add `pub` right before `fn greet`.",
+      "solution": "mod greetings {\n    pub fn greet() -> &'static str {\n        \"Welcome to multi-file Rust!\"\n    }\n}\n\nfn main() {\n    println!(\"{}\", greetings::greet());\n}",
+      "check": {
+        "codeMustContain": [
+          { "pattern": "mod\\s+greetings", "regex": true, "message": "Keep `mod greetings`." },
+          { "pattern": "pub\\s+fn\\s+greet", "regex": true, "message": "Mark `greet` as `pub fn greet`." }
+        ],
+        "expectedStdout": "Welcome to multi-file Rust!",
+        "successMessage": "Private by default keeps large codebases clean — nothing leaks unless you say `pub`!"
+      }
+    },
+    {
+      "id": "ch19-2",
+      "shortId": "19.2",
+      "title": "Splitting Code Into Multiple Files (mod math;)",
+      "explanation": [
+        "Real Rust projects split modules into separate files! Writing `mod math;` (with a semicolon) in `src/main.rs` tells `rustc` to load `src/math.rs` automatically.",
+        "Switch between the **`src/main.rs`** and **`src/math.rs`** tabs above the editor!"
+      ],
+      "syntaxLabel": "Declaring an external module file",
+      "syntaxExample": "// src/main.rs\nmod helpers;\nfn main() { println!(\"{}\", helpers::double(5)); }\n\n// src/helpers.rs\npub fn double(n: i32) -> i32 { n * 2 }",
+      "task": "In `src/math.rs`, define `pub fn cube(n: i32) -> i32`. In `src/main.rs`, declare `mod math;`, call `math::cube(4)`, and print `4^3 = 64`.",
+      "expectedDisplay": "4^3 = 64",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod math;\n\nfn main() {\n    // Call math::cube(4) and print \"4^3 = 64\"\n}\n"
+        },
+        {
+          "name": "src/math.rs",
+          "starterCode": "// Export pub fn cube(n: i32) -> i32 here\n"
+        }
+      ],
+      "hint": "Put `pub fn cube(n: i32) -> i32 { n * n * n }` in `src/math.rs`, then call `math::cube(4)` from `src/main.rs`.",
+      "solution": {
+        "src/main.rs": "mod math;\n\nfn main() {\n    println!(\"4^3 = {}\", math::cube(4));\n}",
+        "src/math.rs": "pub fn cube(n: i32) -> i32 {\n    n * n * n\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/main.rs": [
+            { "pattern": "mod math;", "message": "Declare `mod math;` in `src/main.rs`." }
+          ],
+          "src/math.rs": [
+            { "pattern": "pub\\s+fn\\s+cube", "regex": true, "message": "Export `pub fn cube` inside `src/math.rs`." }
+          ]
+        },
+        "expectedStdout": "4^3 = 64",
+        "successMessage": "Your first real multi-file Rust program compiled cleanly!"
+      }
+    },
+    {
+      "id": "ch19-3",
+      "shortId": "19.3",
+      "title": "Sharing Types Across Files with crate::",
+      "explanation": [
+        "When `src/pricing.rs` needs a struct defined in `src/models.rs`, import it from the crate root with `use crate::models::Item;`!",
+        "Remember: both the `struct` AND any fields other modules read directly must be `pub`."
+      ],
+      "syntaxLabel": "Cross-module import",
+      "syntaxExample": "// src/pricing.rs\nuse crate::models::Item;\n\npub fn subtotal(item: &Item) -> u32 { item.cents * item.qty }",
+      "task": "Across 3 files: define `pub struct Item { pub name: &'static str, pub price: u32, pub qty: u32 }` in `src/models.rs`, write `pub fn line_total(item: &Item) -> u32` in `src/pricing.rs`, and wire them in `src/main.rs` for `\"Keyboard\"` (`80`, qty `2`) to print `Keyboard: $160`.",
+      "expectedDisplay": "Keyboard: $160",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod models;\nmod pricing;\n\nuse models::Item;\n\nfn main() {\n    // Construct an Item and print \"Keyboard: $160\" using pricing::line_total\n}\n"
+        },
+        {
+          "name": "src/models.rs",
+          "starterCode": "// Define pub struct Item with pub fields: name (&'static str), price (u32), qty (u32)\n"
+        },
+        {
+          "name": "src/pricing.rs",
+          "starterCode": "use crate::models::Item;\n\n// Define pub fn line_total(item: &Item) -> u32\n"
+        }
+      ],
+      "hint": "Every field accessed outside `models.rs` needs `pub`, e.g., `pub price: u32`.",
+      "solution": {
+        "src/main.rs": "mod models;\nmod pricing;\n\nuse models::Item;\n\nfn main() {\n    let item = Item {\n        name: \"Keyboard\",\n        price: 80,\n        qty: 2,\n    };\n    println!(\"{}: ${}\", item.name, pricing::line_total(&item));\n}",
+        "src/models.rs": "pub struct Item {\n    pub name: &'static str,\n    pub price: u32,\n    pub qty: u32,\n}",
+        "src/pricing.rs": "use crate::models::Item;\n\npub fn line_total(item: &Item) -> u32 {\n    item.price * item.qty\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/models.rs": [
+            { "pattern": "pub\\s+struct\\s+Item", "regex": true, "message": "Define `pub struct Item` in `src/models.rs`." }
+          ],
+          "src/pricing.rs": [
+            { "pattern": "crate::models::Item", "message": "Import `crate::models::Item` in `src/pricing.rs`." },
+            { "pattern": "pub\\s+fn\\s+line_total", "regex": true, "message": "Define `pub fn line_total` in `src/pricing.rs`." }
+          ]
+        },
+        "expectedStdout": "Keyboard: $160",
+        "successMessage": "Clean 3-file separation of data (`models.rs`) and logic (`pricing.rs`)!"
+      }
+    },
+    {
+      "id": "ch19-4",
+      "shortId": "19.4",
+      "title": "Encapsulation: Private Fields Across Modules",
+      "explanation": [
+        "In production Rust, keep sensitive fields **private** inside their module so external callers *cannot* bypass invariants (like setting a negative balance directly) — expose controlled `pub fn` methods instead!"
+      ],
+      "syntaxLabel": "Enforcing invariants via module privacy",
+      "syntaxExample": "// src/account.rs\npub struct Account { balance: u32 } // balance is private!\nimpl Account {\n    pub fn new(balance: u32) -> Self { Self { balance } }\n    pub fn balance(&self) -> u32 { self.balance }\n}",
+      "task": "In `src/vault.rs`, define `pub struct Vault` with a **private** `cents: u32` field, `pub fn new(cents: u32) -> Self`, `pub fn withdraw(&mut self, amount: u32) -> bool` (returns `false` if `amount > self.cents`, otherwise subtracts and returns `true`), and `pub fn balance(&self) -> u32`. In `src/main.rs`, start at `500`, try withdrawing `700` (fails) then `200` (succeeds), and print `ok1=false, ok2=true, left=300`.",
+      "expectedDisplay": "ok1=false, ok2=true, left=300",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod vault;\nuse vault::Vault;\n\nfn main() {\n    let mut v = Vault::new(500);\n    let ok1 = v.withdraw(700);\n    let ok2 = v.withdraw(200);\n    println!(\"ok1={ok1}, ok2={ok2}, left={}\", v.balance());\n}\n"
+        },
+        {
+          "name": "src/vault.rs",
+          "starterCode": "// Implement pub struct Vault with private field `cents: u32` and pub methods new, withdraw, balance\n"
+        }
+      ],
+      "hint": "Keep `cents: u32` private (no `pub`), and mark `new`, `withdraw`, and `balance` as `pub fn`.",
+      "solution": {
+        "src/main.rs": "mod vault;\nuse vault::Vault;\n\nfn main() {\n    let mut v = Vault::new(500);\n    let ok1 = v.withdraw(700);\n    let ok2 = v.withdraw(200);\n    println!(\"ok1={ok1}, ok2={ok2}, left={}\", v.balance());\n}",
+        "src/vault.rs": "pub struct Vault {\n    cents: u32,\n}\n\nimpl Vault {\n    pub fn new(cents: u32) -> Self {\n        Self { cents }\n    }\n\n    pub fn withdraw(&mut self, amount: u32) -> bool {\n        if amount > self.cents {\n            return false;\n        }\n        self.cents -= amount;\n        true\n    }\n\n    pub fn balance(&self) -> u32 {\n        self.cents\n    }\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/vault.rs": [
+            { "pattern": "pub\\s+struct\\s+Vault", "regex": true, "message": "Define `pub struct Vault` in `src/vault.rs`." },
+            { "pattern": "pub\\s+fn\\s+withdraw", "regex": true, "message": "Add `pub fn withdraw` in `src/vault.rs`." }
+          ]
+        },
+        "codeMustNotContain": [
+          { "pattern": "pub\\s+cents", "regex": true, "message": "Keep `cents` private (do not write `pub cents`)." }
+        ],
+        "expectedStdout": "ok1=false, ok2=true, left=300",
+        "successMessage": "Module boundaries are Rust's encapsulation boundary — invariants stay airtight!"
+      }
+    },
+    {
+      "id": "ch19-5",
+      "shortId": "19.5",
+      "title": "Clean Public APIs with pub use",
+      "explanation": [
+        "Large crates often organize internals across deep modules while re-exporting key types at a clean facade using `pub use` — so callers write `api::Config` instead of `api::internal::settings::Config`."
+      ],
+      "syntaxLabel": "Re-exporting with pub use",
+      "syntaxExample": "// src/api.rs\npub use crate::internal::Config;",
+      "task": "In `src/api.rs`, re-export `Config` from `crate::internal::Config` with `pub use` so `src/main.rs` can import `api::Config` without touching `internal` directly. Print `env=prod`.",
+      "expectedDisplay": "env=prod",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod internal;\nmod api;\n\nuse api::Config;\n\nfn main() {\n    let cfg = Config::prod();\n    println!(\"env={}\", cfg.env);\n}\n"
+        },
+        {
+          "name": "src/api.rs",
+          "starterCode": "// Re-export Config from crate::internal using `pub use`\n"
+        },
+        {
+          "name": "src/internal.rs",
+          "starterCode": "pub struct Config {\n    pub env: &'static str,\n}\n\nimpl Config {\n    pub fn prod() -> Self {\n        Self { env: \"prod\" }\n    }\n}\n"
+        }
+      ],
+      "hint": "One single line in `src/api.rs`: `pub use crate::internal::Config;`.",
+      "solution": {
+        "src/main.rs": "mod internal;\nmod api;\n\nuse api::Config;\n\nfn main() {\n    let cfg = Config::prod();\n    println!(\"env={}\", cfg.env);\n}",
+        "src/api.rs": "pub use crate::internal::Config;",
+        "src/internal.rs": "pub struct Config {\n    pub env: &'static str,\n}\n\nimpl Config {\n    pub fn prod() -> Self {\n        Self { env: \"prod\" }\n    }\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/api.rs": [
+            { "pattern": "pub\\s+use\\s+crate::internal::Config", "regex": true, "message": "Re-export `Config` via `pub use crate::internal::Config;` in `src/api.rs`." }
+          ]
+        },
+        "expectedStdout": "env=prod",
+        "successMessage": "`pub use` lets you refactor internal file layouts without breaking downstream callers!"
+      }
+    },
+    {
+      "id": "ch19-6",
+      "shortId": "19.6",
+      "title": "Section 19 Challenge: Multi-File Task Board",
+      "explanation": [
+        "Build a clean 3-file mini application: `src/task.rs` (domain model), `src/board.rs` (collection & operations), and `src/main.rs` (entry point)."
+      ],
+      "task": "In `src/task.rs`, create `pub struct Task { pub title: String, pub done: bool }` with `pub fn new(title: &str) -> Self`. In `src/board.rs`, create `pub struct Board` holding `Vec<Task>` with `new()`, `add(&mut self, title: &str)`, `complete(&mut self, idx: usize)`, and `open_count(&self) -> usize`. In `src/main.rs`, add `\"Write Rust\"` and `\"Ship app\"`, complete index `0`, and print `Open tasks: 1`.",
+      "expectedDisplay": "Open tasks: 1",
+      "files": [
+        {
+          "name": "src/main.rs",
+          "starterCode": "mod task;\nmod board;\n\nuse board::Board;\n\nfn main() {\n    let mut b = Board::new();\n    b.add(\"Write Rust\");\n    b.add(\"Ship app\");\n    b.complete(0);\n    println!(\"Open tasks: {}\", b.open_count());\n}\n"
+        },
+        {
+          "name": "src/task.rs",
+          "starterCode": "// Define pub struct Task and pub fn new(title: &str) -> Self\n"
+        },
+        {
+          "name": "src/board.rs",
+          "starterCode": "use crate::task::Task;\n\n// Define pub struct Board with new, add, complete, and open_count\n"
+        }
+      ],
+      "hint": "In `Board::complete`, safely use `if let Some(t) = self.tasks.get_mut(idx) { t.done = true; }` and in `open_count`, `.iter().filter(|t| !t.done).count()`.",
+      "solution": {
+        "src/main.rs": "mod task;\nmod board;\n\nuse board::Board;\n\nfn main() {\n    let mut b = Board::new();\n    b.add(\"Write Rust\");\n    b.add(\"Ship app\");\n    b.complete(0);\n    println!(\"Open tasks: {}\", b.open_count());\n}",
+        "src/task.rs": "pub struct Task {\n    pub title: String,\n    pub done: bool,\n}\n\nimpl Task {\n    pub fn new(title: &str) -> Self {\n        Self {\n            title: title.to_string(),\n            done: false,\n        }\n    }\n}",
+        "src/board.rs": "use crate::task::Task;\n\npub struct Board {\n    tasks: Vec<Task>,\n}\n\nimpl Board {\n    pub fn new() -> Self {\n        Self { tasks: Vec::new() }\n    }\n\n    pub fn add(&mut self, title: &str) {\n        self.tasks.push(Task::new(title));\n    }\n\n    pub fn complete(&mut self, idx: usize) {\n        if let Some(t) = self.tasks.get_mut(idx) {\n            t.done = true;\n        }\n    }\n\n    pub fn open_count(&self) -> usize {\n        self.tasks.iter().filter(|t| !t.done).count()\n    }\n}"
+      },
+      "check": {
+        "fileMustContain": {
+          "src/task.rs": [
+            { "pattern": "pub\\s+struct\\s+Task", "regex": true, "message": "Define `pub struct Task` in `src/task.rs`." }
+          ],
+          "src/board.rs": [
+            { "pattern": "pub\\s+struct\\s+Board", "regex": true, "message": "Define `pub struct Board` in `src/board.rs`." },
+            { "pattern": "pub\\s+fn\\s+open_count", "regex": true, "message": "Implement `pub fn open_count` in `src/board.rs`." }
+          ]
+        },
+        "expectedStdout": "Open tasks: 1",
+        "successMessage": "Section 19 complete! You're structuring real multi-file Rust apps now."
+      }
+    }
+  ]
+}

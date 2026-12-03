@@ -1,0 +1,274 @@
+{
+  "number": 4,
+  "title": "Decisions & Loops",
+  "description": "Branch with if/else expressions and repeat work with for ranges, while, and loop.",
+  "lessons": [
+    {
+      "id": "ch4-1",
+      "shortId": "4.1",
+      "title": "if and else",
+      "explanation": [
+        "`if` conditions in Rust need **no parentheses** and must strictly evaluate to a `bool`. Curly braces `{ }` are always required."
+      ],
+      "syntaxLabel": "if / else",
+      "syntaxExample": "if temp > 25 {\n    println!(\"Hot\");\n} else {\n    println!(\"Cool\");\n}",
+      "task": "Set `age` to `19`. Print `Allowed` if `age` is at least `18`, otherwise print `Too young`.",
+      "expectedDisplay": "Allowed",
+      "starterCode": "",
+      "hint": "Use `>=` for 'at least', with an `if` branch and an `else` branch.",
+      "solution": "fn main() {\n    let age = 19;\n    if age >= 18 {\n        println!(\"Allowed\");\n    } else {\n        println!(\"Too young\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\bif\\b",
+            "regex": true,
+            "message": "Use an `if` branch."
+          },
+          {
+            "pattern": "\\belse\\b",
+            "regex": true,
+            "message": "Include an `else` branch."
+          }
+        ],
+        "expectedStdout": "Allowed",
+        "successMessage": "Clean `if` / `else`! No extra parentheses cluttering things up.",
+        "variants": [
+          {
+            "label": "With `age = 12`, prints `Too young`",
+            "find": "(let\\s+age\\s*(?::[^=]+)?=\\s*)19\\b",
+            "value": "12",
+            "expectedStdout": "Too young",
+            "missing": "Keep `let age = 19;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch4-2",
+      "shortId": "4.2",
+      "title": "Chaining with else if",
+      "explanation": [
+        "Use `else if` to test multiple conditions in order. Only the first matching branch runs."
+      ],
+      "syntaxLabel": "else if",
+      "syntaxExample": "if n < 0 {\n    println!(\"neg\");\n} else if n == 0 {\n    println!(\"zero\");\n} else {\n    println!(\"pos\");\n}",
+      "task": "Given `score = 85`, print `A` for 90+, `B` for 80+, and `C` otherwise.",
+      "expectedDisplay": "B",
+      "starterCode": "",
+      "hint": "Check the highest threshold (`>= 90`) first, then `else if`, then `else`.",
+      "solution": "fn main() {\n    let score = 85;\n    if score >= 90 {\n        println!(\"A\");\n    } else if score >= 80 {\n        println!(\"B\");\n    } else {\n        println!(\"C\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "else if",
+            "message": "Use `else if` for the middle condition."
+          }
+        ],
+        "expectedStdout": "B",
+        "successMessage": "Exact grade! On to one of Rust's coolest features...",
+        "variants": [
+          {
+            "label": "With `score = 95`, prints `A`",
+            "find": "(let\\s+score\\s*(?::[^=]+)?=\\s*)85\\b",
+            "value": "95",
+            "expectedStdout": "A",
+            "missing": "Keep `let score = 85;` — it gets swapped to test other values."
+          },
+          {
+            "label": "With `score = 70`, prints `C`",
+            "find": "(let\\s+score\\s*(?::[^=]+)?=\\s*)85\\b",
+            "value": "70",
+            "expectedStdout": "C",
+            "missing": "Keep `let score = 85;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch4-3",
+      "shortId": "4.3",
+      "title": "if Is an Expression",
+      "explanation": [
+        "`if` produces a value, so you can assign it directly with `let`. Omit the semicolon on the value inside each block, and ensure both branches return the **same type**."
+      ],
+      "syntaxLabel": "if in let",
+      "syntaxExample": "let price = if is_member { 10 } else { 20 };",
+      "task": "Given `num = 7`, assign `kind` directly from an `if` expression (`\"even\"` or `\"odd\"`) and print `7 is odd`.",
+      "expectedDisplay": "7 is odd",
+      "starterCode": "",
+      "hint": "Test evenness with `% 2 == 0`, and put the semicolon after the closing `}` of the `else` block.",
+      "solution": "fn main() {\n    let num = 7;\n    let kind = if num % 2 == 0 { \"even\" } else { \"odd\" };\n    println!(\"{num} is {kind}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "let\\s+kind\\s*=\\s*if",
+            "regex": true,
+            "message": "Assign `kind` directly using `let kind = if ...`."
+          }
+        ],
+        "expectedStdout": "7 is odd",
+        "successMessage": "Because `if` is an expression, Rust doesn't even need a `?:` ternary operator!",
+        "variants": [
+          {
+            "label": "With `num = 4`, prints `4 is even`",
+            "find": "(let\\s+num\\s*(?::[^=]+)?=\\s*)7\\b",
+            "value": "4",
+            "expectedStdout": "4 is even",
+            "missing": "Keep `let num = 7;` — it gets swapped to test other values."
+          }
+        ]
+      }
+    },
+    {
+      "id": "ch4-4",
+      "shortId": "4.4",
+      "title": "Counting with for & Ranges",
+      "explanation": [
+        "Ranges work natively with `for` loops:"
+      ],
+      "bullets": [
+        "`1..5` — exclusive end (`1, 2, 3, 4`)",
+        "`1..=5` — inclusive end (`1, 2, 3, 4, 5`)"
+      ],
+      "syntaxLabel": "Range loop",
+      "syntaxExample": "for n in 1..=3 {\n    println!(\"{n}\");\n}",
+      "task": "Print the numbers `1` through `5` (inclusive), one per line, using a `for` loop and an inclusive range.",
+      "expectedDisplay": "1\n2\n3\n4\n5",
+      "starterCode": "",
+      "hint": "Use `..=` so `5` is included.",
+      "solution": "fn main() {\n    for i in 1..=5 {\n        println!(\"{i}\");\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\bfor\\b",
+            "regex": true,
+            "message": "Use a `for` loop."
+          },
+          {
+            "pattern": "1..=5",
+            "message": "Use the inclusive range `1..=5`."
+          }
+        ],
+        "expectedStdout": "1\n2\n3\n4\n5",
+        "successMessage": "Super clean! Ranges also support `.rev()` to count backwards like `(1..=5).rev()`."
+      }
+    },
+    {
+      "id": "ch4-5",
+      "shortId": "4.5",
+      "title": "Iterating Over an Array",
+      "explanation": [
+        "Loop directly over an array's elements with `for item in array` — no manual index math needed."
+      ],
+      "syntaxLabel": "Array loop",
+      "syntaxExample": "for tag in [\"a\", \"b\", \"c\"] {\n    println!(\"{tag}\");\n}",
+      "task": "Sum all numbers in the array `[10, 20, 30, 40]` using a `for` loop and print `Total: 100`.",
+      "expectedDisplay": "Total: 100",
+      "starterCode": "",
+      "hint": "Keep a mutable accumulator starting at `0` and add each element inside the loop.",
+      "solution": "fn main() {\n    let prices = [10, 20, 30, 40];\n    let mut total = 0;\n    for p in prices {\n        total += p;\n    }\n    println!(\"Total: {total}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\bfor\\b",
+            "regex": true,
+            "message": "Use a `for` loop over the array."
+          },
+          {
+            "pattern": "[10, 20, 30, 40]",
+            "message": "Use the array `[10, 20, 30, 40]`."
+          }
+        ],
+        "expectedStdout": "Total: 100",
+        "successMessage": "No off-by-one bugs when Rust handles the iteration for you!"
+      }
+    },
+    {
+      "id": "ch4-6",
+      "shortId": "4.6",
+      "title": "while Loops",
+      "explanation": [
+        "`while condition { ... }` repeats until `condition` becomes `false`."
+      ],
+      "syntaxLabel": "while loop",
+      "syntaxExample": "let mut fuel = 2;\nwhile fuel > 0 {\n    fuel -= 1;\n}",
+      "task": "Count down from `3` to `1` using a `while` loop, printing each number on its own line, then print `Liftoff!` after the loop.",
+      "expectedDisplay": "3\n2\n1\nLiftoff!",
+      "starterCode": "",
+      "hint": "Decrement your counter each iteration so the loop terminates.",
+      "solution": "fn main() {\n    let mut n = 3;\n    while n > 0 {\n        println!(\"{n}\");\n        n -= 1;\n    }\n    println!(\"Liftoff!\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\bwhile\\b",
+            "regex": true,
+            "message": "Use a `while` loop."
+          }
+        ],
+        "expectedStdout": "3\n2\n1\nLiftoff!",
+        "successMessage": "Liftoff! 🚀"
+      }
+    },
+    {
+      "id": "ch4-7",
+      "shortId": "4.7",
+      "title": "loop & Returning Values from break",
+      "explanation": [
+        "`loop { ... }` runs forever until `break`. Putting a value after `break` returns that value out of the `loop` expression."
+      ],
+      "syntaxLabel": "Value from loop",
+      "syntaxExample": "let res = loop {\n    count += 1;\n    if count == 5 {\n        break count * 10;\n    }\n};",
+      "task": "Start `n` at `1`. Inside a `loop` assigned to a variable, keep doubling `n` until it exceeds `50`, then `break` with that value and print `First power over 50: 64`.",
+      "expectedDisplay": "First power over 50: 64",
+      "starterCode": "",
+      "hint": "Double with `n *= 2;`, check `if n > 50`, and don't forget the `;` after `loop { ... };`.",
+      "solution": "fn main() {\n    let mut n = 1;\n    let answer = loop {\n        n *= 2;\n        if n > 50 {\n            break n;\n        }\n    };\n    println!(\"First power over 50: {answer}\");\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "loop\\s*\\{",
+            "regex": true,
+            "message": "Use a `loop { ... }`."
+          },
+          {
+            "pattern": "break\\s+\\w+",
+            "regex": true,
+            "message": "Return the value using `break <var>;`."
+          }
+        ],
+        "expectedStdout": "First power over 50: 64",
+        "successMessage": "Returning values from `break` is pure Rust elegance!"
+      }
+    },
+    {
+      "id": "ch4-8",
+      "shortId": "4.8",
+      "title": "Section 4 Mini-Challenge: Mini FizzBuzz",
+      "explanation": [
+        "Classic branching + loop challenge from `1` to `15`:"
+      ],
+      "bullets": [
+        "Divisible by both `3` and `5` → `FizzBuzz`",
+        "Divisible by `3` → `Fizz`",
+        "Divisible by `5` → `Buzz`",
+        "Otherwise → the number itself"
+      ],
+      "task": "Write FizzBuzz for `1` through `15` from scratch.",
+      "expectedDisplay": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz",
+      "starterCode": "",
+      "hint": "Think about which condition must be checked first so `15` doesn't stop at `Fizz`.",
+      "solution": "fn main() {\n    for n in 1..=15 {\n        if n % 15 == 0 {\n            println!(\"FizzBuzz\");\n        } else if n % 3 == 0 {\n            println!(\"Fizz\");\n        } else if n % 5 == 0 {\n            println!(\"Buzz\");\n        } else {\n            println!(\"{n}\");\n        }\n    }\n}",
+      "check": {
+        "codeMustContain": [
+          {
+            "pattern": "\\bfor\\b",
+            "regex": true,
+            "message": "Use a `for` loop over `1..=15`."
+          }
+        ],
+        "expectedStdout": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz",
+        "successMessage": "Section 4 complete! FizzBuzz in Rust, written by hand!"
+      }
+    }
+  ]
+}
